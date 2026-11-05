@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Analyse</title></head>
+<body>
+    <h1>Analyse du fichier : {{ nom_fichier }}</h1>
+    {% if erreur %}<p style="color:red;">{{ erreur }}</p>{% endif %}
+
+    <h2>1. Tendances</h2>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="type" value="tendances">
+        <label>Colonne :</label>
+        <select name="colonne">
+            {% for c in noms_colonnes %}
+                <option value="{{ c }}" {% if c == colonne_choisie %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Calculer les tendances</button>
+    </form>
+
+    {% if tendances %}
+        <h3>Résultats pour « {{ colonne_choisie }} »</h3>
+        <ul>
+            <li>Moyenne : {{ tendances.moyenne|floatformat:2 }}</li>
+            <li>Médiane : {{ tendances.mediane|floatformat:2 }}</li>
+            <li>Mode : {{ tendances.mode|join:", " }}</li>
+            <li>Variance : {{ tendances.variance|floatformat:2 }}</li>
+            <li>Écart-type : {{ tendances.ecart_type|floatformat:2 }}</li>
+            <li>Étendue : {{ tendances.etendue|floatformat:2 }}</li>
+        </ul>
+    {% endif %}
+
+    <hr>
+
+    <h2>2. Analyse combinatoire</h2>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="type" value="combinatoire">
+        <label>n :</label>
+        <input type="number" name="n" min="0" value="{{ combinatoire.n|default:n_defaut }}">
+        <label>k :</label>
+        <input type="number" name="k" min="0" value="{{ combinatoire.k|default:2 }}">
+        <button type="submit">Calculer</button>
+    </form>
+
+    {% if combinatoire %}
+        <h3>Résultats pour n = {{ combinatoire.n }}, k = {{ combinatoire.k }}</h3>
+        <ul>
+            <li>Factorielle n! : {{ combinatoire.factorielle }}</li>
+            <li>Arrangements A(n,k) : {{ combinatoire.arrangements }}</li>
+            <li>Combinaisons C(n,k) : {{ combinatoire.combinaisons }}</li>
+            <li>Arrangements avec répétition n^k : {{ combinatoire.arrangements_rep }}</li>
+        </ul>
+    {% endif %}
+
+    <p><a href="{% url 'importer' %}">Importer un autre fichier</a> | <a href="{% url 'statistiques' %}">Retour</a></p>
+</body>
+</html>

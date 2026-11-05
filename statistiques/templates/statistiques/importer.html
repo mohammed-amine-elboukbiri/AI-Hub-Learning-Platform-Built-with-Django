@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Importer un fichier</title></head>
+<body>
+    <h1>Importer un fichier Excel</h1>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="fichier" accept=".xlsx" required>
+        <button type="submit">Importer</button>
+    </form>
+
+    {% if erreur %}<p style="color:red;">{{ erreur }}</p>{% endif %}
+    <p><a href="{% url 'statistiques' %}">← Retour</a></p>
+</body>
+</html>
