@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+
+{% block title %}Statistiques inférentielles{% endblock %}
+{% block page_title %}Statistiques inférentielles{% endblock %}
+{% block page_subtitle %}Tests d'hypothèses, p-valeurs et intervalles de confiance{% endblock %}
+
+{% block content %}
+<div class="tab-container calc-page">
+    <div class="tab-nav-custom">
+        <button class="tab-item {% if tab == 'concepts' %}active{% endif %}" data-tab="tab-concepts">Notions</button>
+        <button class="tab-item {% if tab == 'zscore' %}active{% endif %}" data-tab="tab-zscore">Score z</button>
+        <button class="tab-item {% if tab == 'mean' %}active{% endif %}" data-tab="tab-mean">Test z / t</button>
+        <button class="tab-item {% if tab == 'chi2' %}active{% endif %}" data-tab="tab-chi2">Test du χ²</button>
+        <button class="tab-item {% if tab == 'pvalue' %}active{% endif %}" data-tab="tab-pvalue">p-valeur</button>
+        <button class="tab-item {% if tab == 'ci' %}active{% endif %}" data-tab="tab-ci">Intervalle de confiance</button>
+        <button class="tab-item {% if tab == 'simulation' %}active{% endif %}" data-tab="tab-simulation">Simulation</button>
+    </div>
+
+    <!-- Concepts -->
+    <div class="tab-pane-custom {% if tab == 'concepts' %}active{% endif %}" id="tab-concepts">
+        <div class="row g-4">
+            <div class="col-lg-6"><div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-balance-scale"></i> Hypothèses H₀ et H₁</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>Un échantillon sert à tirer une conclusion sur toute une population. On énonce deux hypothèses opposées.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Hypothèse</th><th>Signification</th><th>Contient toujours</th></tr></thead>
+                            <tbody>
+                            <tr><td><strong>H₀</strong> (nulle)</td><td>L'affirmation de départ : il ne se passe rien, la valeur annoncée est juste.</td><td>=, ≤ ou ≥</td></tr>
+                            <tr><td><strong>H₁</strong> (alternative)</td><td>Ce qu'on cherche à montrer : un changement, un écart, un effet.</td><td>≠, &gt; ou &lt;</td></tr>
+                            </tbody>
+                        </table></div>
+                        <p class="mt-3">Comme au tribunal, H₀ est présumée vraie. Sans preuve solide, on ne la rejette pas, mais cela ne prouve pas qu'elle est vraie.</p>
+                    </div>
+            </div></div>
+            <div class="col-lg-6"><div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-exclamation-circle"></i> Le seuil α et les deux erreurs</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>α est le risque accepté de rejeter H₀ alors qu'elle est vraie. On le choisit avant de regarder les données (10 %, 5 % ou 1 %).</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Décision</th><th>H₀ est vraie</th><th>H₀ est fausse</th></tr></thead>
+                            <tbody>
+                            <tr><td>Ne pas rejeter H₀</td><td>Correct, probabilité 1 − α</td><td>Erreur de type II, probabilité β</td></tr>
+                            <tr><td>Rejeter H₀</td><td>Erreur de type I, probabilité α</td><td>Correct, puissance 1 − β</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+            </div></div>
+            <div class="col-lg-6"><div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-arrows-alt-h"></i> Sens du test</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Test</th><th>H₁</th><th>Zone de rejet</th><th>Mots de l'énoncé</th></tr></thead>
+                            <tbody>
+                            <tr><td>Bilatéral</td><td>μ ≠ μ₀</td><td>Les deux côtés, α/2 chacun</td><td>différent de, a changé</td></tr>
+                            <tr><td>Unilatéral à droite</td><td>μ &gt; μ₀</td><td>Côté droit, α</td><td>supérieur à, améliore</td></tr>
+                            <tr><td>Unilatéral à gauche</td><td>μ &lt; μ₀</td><td>Côté gauche, α</td><td>inférieur à, diminue</td></tr>
+                            </tbody>
+                        </table></div>
+                        <p class="mt-3">Choisissez le sens d'après l'énoncé, avant de voir les données.</p>
+                    </div>
+            </div></div>
+            <div class="col-lg-6"><div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-map-signs"></i> Quel test choisir ?</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Test</th><th>Question</th><th>Conditions</th></tr></thead>
+                            <tbody>
+                            <tr><td><strong>z</strong></td><td>La moyenne est-elle égale à μ₀ ?</td><td>σ connu, ou n ≥ 30</td></tr>
+                            <tr><td><strong>t</strong> (Student)</td><td>Même question</td><td>σ inconnu et n &lt; 30, population à peu près normale</td></tr>
+                            <tr><td><strong>χ²</strong></td><td>Deux variables sont-elles liées ? Une distribution suit-elle un modèle ?</td><td>Effectifs, avec des effectifs attendus ≥ 5</td></tr>
+                            </tbody>
+                        </table></div>
+                        <p class="mt-3">Cinq étapes : énoncer H₀ et H₁, fixer α, calculer la statistique, la comparer à la valeur critique (ou p à α), conclure.</p>
+                    </div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- z-score -->
+    <div class="tab-pane-custom {% if tab == 'zscore' %}active{% endif %}" id="tab-zscore">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-ruler"></i> Score z</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="zscore">
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeur A</label>
+                        <input type="text" name="x" value="{{ forms.zscore.x }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Moyenne μ du groupe A</label>
+                        <input type="text" name="mu" value="{{ forms.zscore.mu }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Écart type σ du groupe A</label>
+                        <input type="text" name="sigma" value="{{ forms.zscore.sigma }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeur B (facultatif)</label>
+                        <input type="text" name="x2" value="{{ forms.zscore.x2 }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Moyenne μ du groupe B</label>
+                        <input type="text" name="mu2" value="{{ forms.zscore.mu2 }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Écart type σ du groupe B</label>
+                        <input type="text" name="sigma2" value="{{ forms.zscore.sigma2 }}" class="form-control">
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'zscore' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">z = (x − μ) / σ</div>
+                        <p>Le score z compte le nombre d'écarts types entre une valeur et la moyenne, ce qui permet de comparer des valeurs sur des échelles différentes. L'exemple par défaut compare 16/20 en mathématiques et 70/100 en physique.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>|z|</th><th>Lecture</th></tr></thead>
+                            <tbody>
+                            <tr><td>proche de 0</td><td>Valeur ordinaire</td></tr>
+                            <tr><td>de 1 à 2</td><td>Un peu éloignée, mais courante</td></tr>
+                            <tr><td>plus de 2</td><td>Rare : moins de 5 % des cas</td></tr>
+                            <tr><td>plus de 3</td><td>Exceptionnelle : environ 0.3 % des cas</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test of a mean (z / t) -->
+    <div class="tab-pane-custom {% if tab == 'mean' %}active{% endif %}" id="tab-mean">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-vial"></i> Test d'une moyenne (z / t)</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="mean">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"source": "summary", "raw": "", "sigma": "", "method": "auto", "xbar": "495", "s": "12", "n": "36", "mu0": "500", "tail": "two-sided", "alpha": "0.05"}'>Bouteilles (z)</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"source": "summary", "raw": "", "sigma": "", "method": "auto", "xbar": "19.2", "s": "2.8", "n": "49", "mu0": "20", "tail": "left", "alpha": "0.05"}'>Batterie (z)</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"source": "summary", "raw": "", "sigma": "", "method": "auto", "xbar": "53", "s": "4", "n": "10", "mu0": "50", "tail": "two-sided", "alpha": "0.05"}'>Pièces (t)</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Données</label>
+                        <select name="source" class="form-select"><option value="summary" {% if forms.mean.source == 'summary' %}selected{% endif %}>Résumé (x̄, S, n)</option><option value="raw" {% if forms.mean.source == 'raw' %}selected{% endif %}>Liste de valeurs</option><option value="column" {% if forms.mean.source == 'column' %}selected{% endif %}>Colonne d'un fichier importé</option></select>
+                    </div>
+                    <div data-show="source=summary">
+                    <div class="form-section">
+                        <label class="form-label-custom">Moyenne de l'échantillon x̄</label>
+                        <input type="text" name="xbar" value="{{ forms.mean.xbar }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Écart type de l'échantillon S</label>
+                        <input type="text" name="s" value="{{ forms.mean.s }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Taille de l'échantillon n</label>
+                        <input type="text" name="n" value="{{ forms.mean.n }}" class="form-control">
+                    </div>
+                    </div>
+                    <div data-show="source=raw">
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeurs</label>
+                        <textarea name="raw" rows="3" class="form-control matrix-input">{{ forms.mean.raw }}</textarea>
+                        <small style="color: var(--text-secondary);">Séparez les valeurs par des espaces ou des virgules ; utilisez un point pour les décimales.</small>
+                    </div>
+                    </div>
+                    <div data-show="source=column">
+                    <div class="form-section">
+                        <label class="form-label-custom">Colonne numérique</label>
+                        <select name="column" class="form-select">
+                            {% for g in columns %}<optgroup label="{{ g.name }}">{% for v, c in g.options %}<option value="{{ v }}" {% if forms.mean.column == v %}selected{% endif %}>{{ c }}</option>{% endfor %}</optgroup>{% empty %}<option value="">Aucun fichier importé avec des colonnes numériques</option>{% endfor %}
+                        </select>
+                    </div>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">σ connu de la population (facultatif)</label>
+                        <input type="text" name="sigma" value="{{ forms.mean.sigma }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Loi</label>
+                        <select name="method" class="form-select"><option value="auto" {% if forms.mean.method == 'auto' %}selected{% endif %}>Automatique (règle du cours)</option><option value="z" {% if forms.mean.method == 'z' %}selected{% endif %}>Loi normale (z)</option><option value="t" {% if forms.mean.method == 't' %}selected{% endif %}>Student (t)</option></select>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeur de référence μ₀</label>
+                        <input type="text" name="mu0" value="{{ forms.mean.mu0 }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Hypothèse alternative H₁</label>
+                        <select name="tail" class="form-select">{% for v, t in tails %}<option value="{{ v }}" {% if forms.mean.tail == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Seuil de signification α</label>
+                        <select name="alpha" class="form-select">{% for v, a, c in alphas %}<option value="{{ v }}" {% if forms.mean.alpha == v %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Lancer le test</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'mean' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">zₑ = (x̄ − μ₀) / (S/√n) &nbsp;&nbsp; tₑ = (x̄ − μ₀) / (s/√n), ddl = n − 1</div>
+                        <p>Les deux tests comparent la moyenne d'un échantillon à une valeur de référence μ₀. Utilisez z si σ est connu ou si n ≥ 30. Utilisez le t de Student si σ est inconnu et n &lt; 30 : ses queues sont plus épaisses, donc ses valeurs critiques sont plus grandes.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>α</th><th>Bilatéral</th><th>Unilatéral à droite</th><th>Unilatéral à gauche</th></tr></thead>
+                            <tbody>
+                            <tr><td>10 %</td><td>±1.645</td><td>+1.282</td><td>−1.282</td></tr>
+                            <tr><td>5 %</td><td>±1.96</td><td>+1.645</td><td>−1.645</td></tr>
+                            <tr><td>1 %</td><td>±2.576</td><td>+2.326</td><td>−2.326</td></tr>
+                            </tbody>
+                        </table></div>
+                        <p class="mt-3">Pour comparer les moyennes de deux colonnes, utilisez le test t du Labo SciPy.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- χ² test -->
+    <div class="tab-pane-custom {% if tab == 'chi2' %}active{% endif %}" id="tab-chi2">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-th"></i> Test du χ²</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="chi2">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"mode": "independence", "table": "45 55\n65 35", "alpha": "0.05"}'>Mode d'étude</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Question</label>
+                        <select name="mode" class="form-select"><option value="independence" {% if forms.chi2.mode == 'independence' %}selected{% endif %}>Deux variables sont-elles liées ? (indépendance)</option><option value="goodness" {% if forms.chi2.mode == 'goodness' %}selected{% endif %}>Une distribution suit-elle un modèle ? (ajustement)</option></select>
+                    </div>
+                    <div data-show="mode=independence">
+                    <div class="form-section">
+                        <label class="form-label-custom">Effectifs observés</label>
+                        <textarea name="table" rows="4" class="form-control matrix-input">{{ forms.chi2.table }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne du tableau par ligne, sans les totaux.</small>
+                    </div>
+                    </div>
+                    <div data-show="mode=goodness">
+                    <div class="form-section">
+                        <label class="form-label-custom">Effectifs observés</label>
+                        <textarea name="observed" rows="2" class="form-control matrix-input">{{ forms.chi2.observed }}</textarea>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Effectifs ou proportions théoriques</label>
+                        <textarea name="expected" rows="2" class="form-control matrix-input">{{ forms.chi2.expected }}</textarea>
+                        <small style="color: var(--text-secondary);">Laissez vide pour des parts égales, comme un dé équilibré.</small>
+                    </div>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Seuil de signification α</label>
+                        <select name="alpha" class="form-select">{% for v, a, c in alphas %}<option value="{{ v }}" {% if forms.chi2.alpha == v %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Lancer le test</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'chi2' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">χ²ₑ = Σ (O − E)² / E</div>
+                        <p>On compare les effectifs observés O aux effectifs E attendus si H₀ était vraie. Pour l'indépendance, E = total de la ligne × total de la colonne / N. Le test est toujours unilatéral à droite.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Usage</th><th>Degrés de liberté</th></tr></thead>
+                            <tbody>
+                            <tr><td>Indépendance</td><td>(lignes − 1)(colonnes − 1)</td></tr>
+                            <tr><td>Ajustement</td><td>nombre de catégories − 1</td></tr>
+                            </tbody>
+                        </table></div>
+                        <p class="mt-3">Tous les effectifs attendus doivent être d'au moins 5. Pour deux colonnes d'un fichier, utilisez l'onglet Khi-deux du Labo SciPy.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- p-value -->
+    <div class="tab-pane-custom {% if tab == 'pvalue' %}active{% endif %}" id="tab-pvalue">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-percentage"></i> p-valeur</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="pvalue">
+                    <div class="form-section">
+                        <label class="form-label-custom">Loi de la statistique</label>
+                        <select name="law" class="form-select"><option value="z" {% if forms.pvalue.law == 'z' %}selected{% endif %}>Normale (z)</option><option value="t" {% if forms.pvalue.law == 't' %}selected{% endif %}>Student (t)</option><option value="chi2" {% if forms.pvalue.law == 'chi2' %}selected{% endif %}>χ²</option></select>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeur de la statistique</label>
+                        <input type="text" name="stat" value="{{ forms.pvalue.stat }}" class="form-control">
+                    </div>
+                    <div data-show="law=t|chi2">
+                    <div class="form-section">
+                        <label class="form-label-custom">Degrés de liberté</label>
+                        <input type="text" name="df" value="{{ forms.pvalue.df }}" class="form-control">
+                    </div>
+                    </div>
+                    <div data-show="law=z|t">
+                    <div class="form-section">
+                        <label class="form-label-custom">Sens du test</label>
+                        <select name="tail" class="form-select">{% for v, t in tails %}<option value="{{ v }}" {% if forms.pvalue.tail == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+                    </div>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'pvalue' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>La p-valeur est la probabilité, si H₀ est vraie, d'obtenir une statistique au moins aussi extrême que celle observée. On rejette H₀ quand p ≤ α.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>p-valeur</th><th>Preuve contre H₀</th></tr></thead>
+                            <tbody>
+                            <tr><td>p &gt; 0.10</td><td>Aucune</td></tr>
+                            <tr><td>0.05 &lt; p ≤ 0.10</td><td>Faible</td></tr>
+                            <tr><td>0.01 &lt; p ≤ 0.05</td><td>Modérée</td></tr>
+                            <tr><td>p ≤ 0.01</td><td>Forte</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confidence interval -->
+    <div class="tab-pane-custom {% if tab == 'ci' %}active{% endif %}" id="tab-ci">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-arrows-alt-h"></i> Intervalle de confiance</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="ci">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"source": "summary", "raw": "", "sigma": "", "method": "auto", "xbar": "495", "s": "12", "n": "36", "alpha": "0.05"}'>Bouteilles</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"source": "summary", "raw": "", "sigma": "", "method": "auto", "xbar": "53", "s": "4", "n": "10", "alpha": "0.05"}'>Pièces (t)</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Données</label>
+                        <select name="source" class="form-select"><option value="summary" {% if forms.ci.source == 'summary' %}selected{% endif %}>Résumé (x̄, S, n)</option><option value="raw" {% if forms.ci.source == 'raw' %}selected{% endif %}>Liste de valeurs</option><option value="column" {% if forms.ci.source == 'column' %}selected{% endif %}>Colonne d'un fichier importé</option></select>
+                    </div>
+                    <div data-show="source=summary">
+                    <div class="form-section">
+                        <label class="form-label-custom">Moyenne de l'échantillon x̄</label>
+                        <input type="text" name="xbar" value="{{ forms.ci.xbar }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Écart type de l'échantillon S</label>
+                        <input type="text" name="s" value="{{ forms.ci.s }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Taille de l'échantillon n</label>
+                        <input type="text" name="n" value="{{ forms.ci.n }}" class="form-control">
+                    </div>
+                    </div>
+                    <div data-show="source=raw">
+                    <div class="form-section">
+                        <label class="form-label-custom">Valeurs</label>
+                        <textarea name="raw" rows="3" class="form-control matrix-input">{{ forms.ci.raw }}</textarea>
+                        <small style="color: var(--text-secondary);">Séparez les valeurs par des espaces ou des virgules ; utilisez un point pour les décimales.</small>
+                    </div>
+                    </div>
+                    <div data-show="source=column">
+                    <div class="form-section">
+                        <label class="form-label-custom">Colonne numérique</label>
+                        <select name="column" class="form-select">
+                            {% for g in columns %}<optgroup label="{{ g.name }}">{% for v, c in g.options %}<option value="{{ v }}" {% if forms.ci.column == v %}selected{% endif %}>{{ c }}</option>{% endfor %}</optgroup>{% empty %}<option value="">Aucun fichier importé avec des colonnes numériques</option>{% endfor %}
+                        </select>
+                    </div>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">σ connu de la population (facultatif)</label>
+                        <input type="text" name="sigma" value="{{ forms.ci.sigma }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Loi</label>
+                        <select name="method" class="form-select"><option value="auto" {% if forms.ci.method == 'auto' %}selected{% endif %}>Automatique (règle du cours)</option><option value="z" {% if forms.ci.method == 'z' %}selected{% endif %}>Loi normale (z)</option><option value="t" {% if forms.ci.method == 't' %}selected{% endif %}>Student (t)</option></select>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Niveau de confiance</label>
+                        <select name="alpha" class="form-select">{% for v, a, c in alphas %}<option value="{{ v }}" {% if forms.ci.alpha == v %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'ci' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">IC = x̄ ± z(α/2) × S/√n</div>
+                        <p>L'intervalle donne une plage de valeurs plausibles pour μ. Pour un petit échantillon avec σ inconnu, t(α/2) avec ddl = n − 1 remplace z(α/2). Il se resserre quand n augmente ou que S diminue, et s'élargit quand on demande plus de confiance.</p>
+                        <p>Un test bilatéral rejette μ₀ au seuil α exactement quand μ₀ est hors de l'intervalle de niveau 1 − α.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulation of intervals -->
+    <div class="tab-pane-custom {% if tab == 'simulation' %}active{% endif %}" id="tab-simulation">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-random"></i> Simulation d'intervalles</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="simulation">
+                    <div class="form-section">
+                        <label class="form-label-custom">Vraie moyenne μ</label>
+                        <input type="text" name="mu" value="{{ forms.simulation.mu }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Écart type σ</label>
+                        <input type="text" name="sigma" value="{{ forms.simulation.sigma }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Taille n de chaque échantillon</label>
+                        <input type="text" name="n" value="{{ forms.simulation.n }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Nombre d'échantillons</label>
+                        <input type="text" name="count" value="{{ forms.simulation.count }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Niveau de confiance</label>
+                        <select name="alpha" class="form-select">{% for v, a, c in alphas %}<option value="{{ v }}" {% if forms.simulation.alpha == v %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Tirer les échantillons</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'simulation' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>Que signifie « 95 % de confiance » ? La simulation tire de nombreux échantillons d'une population dont la moyenne est connue et construit un intervalle par échantillon. Environ 95 % d'entre eux contiennent μ.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

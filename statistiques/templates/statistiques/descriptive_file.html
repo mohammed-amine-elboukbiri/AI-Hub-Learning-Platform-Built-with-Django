@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Stats descriptives — {{ uploaded.name }}{% endblock %}
+{% block page_title %}Statistiques descriptives{% endblock %}
+{% block page_subtitle %}{{ uploaded.name }} — {{ uploaded.rows }} lignes × {{ uploaded.columns }} colonnes{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-columns"></i> Choisir les colonnes à analyser</h3>
+        <div class="btn-group-custom">
+            <button type="button" class="btn-secondary-custom btn-sm" onclick="toggleAllCheckboxes('columns', true)"><i class="fas fa-check-double"></i> Tout sélectionner</button>
+            <button type="button" class="btn-secondary-custom btn-sm" onclick="toggleAllCheckboxes('columns', false)"><i class="fas fa-times"></i> Tout désélectionner</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="post" id="analysisForm">
+            {% csrf_token %}
+            <div class="column-checkbox-grid">
+                {% for col in numeric_cols %}
+                <label class="column-checkbox-item">
+                    <input type="checkbox" name="columns" value="{{ col }}" {% if col in selected_cols %}checked{% endif %}>
+                    <span>{{ col }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if not numeric_cols %}
+            <div class="alert alert-custom alert-warning"><i class="fas fa-exclamation-triangle me-2"></i> Aucune colonne numérique dans ce fichier.</div>
+            {% endif %}
+            <div class="mt-3">
+                <button type="submit" class="btn-primary-custom" {% if not numeric_cols %}disabled{% endif %}><i class="fas fa-play"></i> Lancer l'analyse</button>
+                <a href="{% url 'descriptive_stats' %}" class="btn-secondary-custom"><i class="fas fa-arrow-left"></i> Retour</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for col, stats in results_by_col.items %}
+<div class="content-card fade-in">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-chart-bar"></i> {{ col }}</h3>
+    </div>
+    <div class="card-body">
+        <div class="results-grid">
+            <div class="result-item"><div class="result-label">Effectif</div><div class="result-value">{{ stats.count }}</div></div>
+            <div class="result-item"><div class="result-label">Somme</div><div class="result-value">{{ stats.sum }}</div></div>
+            <div class="result-item"><div class="result-label">Moyenne</div><div class="result-value">{{ stats.mean }}</div></div>
+            <div class="result-item"><div class="result-label">Médiane</div><div class="result-value">{{ stats.median }}</div></div>
+            <div class="result-item"><div class="result-label">Mode</div><div class="result-value">{% if stats.mode %}{{ stats.mode|join:", " }}{% else %}Aucun{% endif %}</div></div>
+            <div class="result-item"><div class="result-label">Variance</div><div class="result-value">{{ stats.variance }}</div></div>
+            <div class="result-item"><div class="result-label">Écart type</div><div class="result-value">{{ stats.std_dev }}</div></div>
+            <div class="result-item"><div class="result-label">Étendue</div><div class="result-value">{{ stats.range }}</div></div>
+            <div class="result-item"><div class="result-label">Min</div><div class="result-value">{{ stats.min }}</div></div>
+            <div class="result-item"><div class="result-label">Max</div><div class="result-value">{{ stats.max }}</div></div>
+            <div class="result-item"><div class="result-label">Q1</div><div class="result-value">{{ stats.q1 }}</div></div>
+            <div class="result-item"><div class="result-label">Q2</div><div class="result-value">{{ stats.q2 }}</div></div>
+            <div class="result-item"><div class="result-label">Q3</div><div class="result-value">{{ stats.q3 }}</div></div>
+            <div class="result-item"><div class="result-label">P10</div><div class="result-value">{{ stats.p10 }}</div></div>
+            <div class="result-item"><div class="result-label">P90</div><div class="result-value">{{ stats.p90 }}</div></div>
+            <div class="result-item"><div class="result-label">CV (%)</div><div class="result-value">{% if stats.cv != None %}{{ stats.cv }}%{% else %}N/A{% endif %}</div></div>
+            <div class="result-item"><div class="result-label">Manquantes</div><div class="result-value">{{ stats.missing }}</div></div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if charts %}
+<div class="row g-4">
+    {% for chart in charts %}
+    <div class="{% if chart.id == 'combined_box' %}col-12{% else %}col-lg-6{% endif %}">
+        <div class="content-card">
+            <div class="card-body"><div class="chart-container" id="{{ chart.id }}"></div></div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if charts %}
+<script>
+{% for chart in charts %}
+    renderPlotly('{{ chart.id }}', {{ chart.data|safe }}, {{ chart.layout|safe }});
+{% endfor %}
+</script>
+{% endif %}
+{% endblock %}
+

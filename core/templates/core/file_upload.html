@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Importer un fichier{% endblock %}
+{% block page_title %}Gestion des fichiers{% endblock %}
+{% block page_subtitle %}Importez et gérez vos fichiers de données{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-cloud-upload-alt"></i> Importer un fichier</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-zone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                        <div class="upload-zone-text">Glissez-déposez votre fichier ici ou cliquez pour parcourir</div>
+                        <div class="upload-zone-hint">Formats acceptés : .xlsx, .xls, .csv — 50 Mo maximum</div>
+                        <input type="file" name="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;" required>
+                    </div>
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn-primary-custom"><i class="fas fa-upload"></i> Importer et analyser</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-info-circle"></i> Conseils</h3></div>
+            <div class="card-body">
+                <div class="explanation-box" style="margin: 0;">
+                    <div class="explanation-title"><i class="fas fa-lightbulb"></i> Pour commencer</div>
+                    <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 2;">
+                        <li>Importez des fichiers <strong>Excel</strong> (.xlsx, .xls) ou <strong>CSV</strong> </li>
+                        <li>Les fichiers sont lus et affichés automatiquement</li>
+                        <li>Le type des colonnes est détecté pour l'analyse</li>
+                        <li>Utilisez le glisser-déposer pour importer rapidement</li>
+                        <li>Ouvrez ensuite la section d'analyse de votre choix</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-folder"></i> Mes fichiers</h3></div>
+            <div class="card-body">
+                <a href="{% url 'file_list' %}" class="btn-outline-custom btn-sm" style="width: 100%; justify-content: center;">
+                    <i class="fas fa-list"></i> Voir tous les fichiers
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    initDragDrop('uploadZone', 'fileInput');
+    document.getElementById('uploadForm').addEventListener('submit', function() { toggleLoading(true); });
+</script>
+{% endblock %}
+

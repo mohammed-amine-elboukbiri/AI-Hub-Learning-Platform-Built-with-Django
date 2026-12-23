@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Visualisation — {{ uploaded.name }}{% endblock %}
+{% block page_title %}Visualisation des données{% endblock %}
+{% block page_subtitle %}{{ uploaded.name }} — Créer des graphiques interactifs{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-type-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+    .chart-type-option {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 8px;
+        border: 2px solid var(--border-color);
+        border-radius: var(--border-radius-sm);
+        cursor: pointer;
+        transition: var(--transition);
+        text-align: center;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: var(--bg-card);
+    }
+    .chart-type-option:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+    .chart-type-option.selected {
+        border-color: var(--primary);
+        background: var(--primary-light);
+        color: var(--primary);
+        font-weight: 600;
+    }
+    .chart-type-option i { font-size: 22px; }
+    .config-panel { min-width: 320px; }
+    @media (max-width: 1024px) { .config-panel { min-width: auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Config Panel -->
+    <div class="col-lg-4">
+        <div class="content-card config-panel" style="position: sticky; top: 88px;">
+            <div class="card-header-custom"><h3><i class="fas fa-sliders-h"></i> Réglages du graphique</h3></div>
+            <div class="card-body">
+                <form method="post" id="chartForm">
+                    {% csrf_token %}
+
+                    <!-- Chart Type -->
+                    <div class="form-section">
+                        <label class="form-label-custom">Type de graphique :</label>
+                        <div class="chart-type-grid" id="chartTypeGrid">
+                            <div class="chart-type-option {% if chart_type == 'histogram' or not chart_type %}selected{% endif %}" data-value="histogram">
+                                <i class="fas fa-chart-bar"></i>Histogramme
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'bar' %}selected{% endif %}" data-value="bar">
+                                <i class="fas fa-signal"></i>Barres
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'box' %}selected{% endif %}" data-value="box">
+                                <i class="fas fa-box"></i>Boîte à moustaches
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'violin' %}selected{% endif %}" data-value="violin">
+                                <i class="fas fa-guitar"></i>Violon
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'scatter' %}selected{% endif %}" data-value="scatter">
+                                <i class="fas fa-braille"></i>Nuage de points
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'line' %}selected{% endif %}" data-value="line">
+                                <i class="fas fa-chart-line"></i>Courbe
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'heatmap' %}selected{% endif %}" data-value="heatmap">
+                                <i class="fas fa-th"></i>Carte de chaleur
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'pie' %}selected{% endif %}" data-value="pie">
+                                <i class="fas fa-chart-pie"></i>Secteurs
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'distribution' %}selected{% endif %}" data-value="distribution">
+                                <i class="fas fa-wave-square"></i>Distribution
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'countplot' %}selected{% endif %}" data-value="countplot">
+                                <i class="fas fa-list-ol"></i>Effectifs
+                            </div>
+                            <div class="chart-type-option {% if chart_type == 'correlation_matrix' %}selected{% endif %}" data-value="correlation_matrix">
+                                <i class="fas fa-border-all"></i>Corrélation
+                            </div>
+                        </div>
+                        <input type="hidden" name="chart_type" id="chartTypeInput" value="{{ chart_type|default:'histogram' }}">
+                    </div>
+
+                    <!-- X Column -->
+                    <div class="form-section" id="xColGroup">
+                        <label class="form-label-custom">Axe X / Colonne :</label>
+                        <select name="x_column" class="form-select" id="xColumn">
+                            <option value="">— Choisir —</option>
+                            {% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Y Column -->
+                    <div class="form-section" id="yColGroup" style="display: none;">
+                        <label class="form-label-custom">Axe Y :</label>
+                        <select name="y_column" class="form-select" id="yColumn">
+                            <option value="">— Choisir —</option>
+                            {% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Multi-column select for box/violin -->
+                    <div class="form-section" id="multiColGroup" style="display: none;">
+                        <label class="form-label-custom">Colonnes :</label>
+                        <div class="column-checkbox-grid">
+                            {% for c in numeric_cols %}
+                            <label class="column-checkbox-item">
+                                <input type="checkbox" name="box_columns" value="{{ c }}"><span>{{ c }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Customization -->
+                    <div class="form-section">
+                        <label class="form-label-custom">Titre du graphique :</label>
+                        <input type="text" name="chart_title" class="form-control" placeholder="Généré automatiquement si vide">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label-custom">Étiquette X :</label>
+                            <input type="text" name="x_label" class="form-control" placeholder="Auto">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label-custom">Étiquette Y :</label>
+                            <input type="text" name="y_label" class="form-control" placeholder="Auto">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary-custom mt-4" style="width: 100%; justify-content: center;">
+                        <i class="fas fa-chart-bar"></i> Générer le graphique
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Display -->
+    <div class="col-lg-8">
+        {% if chart_data %}
+        <div class="content-card fade-in">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-chart-area"></i> Graphique obtenu</h3>
+                {% if chart_image_url %}
+                <a href="{{ chart_image_url }}" download class="btn-secondary-custom btn-sm"><i class="fas fa-download"></i> Télécharger en PNG</a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="chart-container" id="mainChart" style="min-height: 500px;"></div>
+            </div>
+        </div>
+
+        {% if chart_image_url %}
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-image"></i> Export Seaborn (image fixe)</h3></div>
+            <div class="card-body text-center">
+                <img src="{{ chart_image_url }}" alt="Graphique Seaborn" style="max-width: 100%; border-radius: 8px; box-shadow: var(--shadow);">
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="content-card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i class="fas fa-chart-pie"></i></div>
+                    <div class="empty-state-title">Aucun graphique pour le moment</div>
+                    <div class="empty-state-text">Choisissez un type de graphique et des colonnes à gauche, puis cliquez sur « Générer le graphique ».</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Available Columns Info -->
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-columns"></i> Colonnes disponibles</h3></div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h4 style="font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px;">Numériques ({{ numeric_cols|length }})</h4>
+                        {% for c in numeric_cols %}<span class="badge-custom badge-info" style="margin: 2px;">{{ c }}</span>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        <h4 style="font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px;">Toutes les colonnes ({{ all_cols|length }})</h4>
+                        {% for c in all_cols %}<span class="badge-custom badge-primary" style="margin: 2px;">{{ c }}</span>{% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3"><a href="{% url 'viz_select' %}" class="btn-secondary-custom"><i class="fas fa-arrow-left"></i> Retour</a></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Chart type selection
+    document.querySelectorAll('.chart-type-option').forEach(function(opt) {
+        opt.addEventListener('click', function() {
+            document.querySelectorAll('.chart-type-option').forEach(function(o) { o.classList.remove('selected'); });
+            this.classList.add('selected');
+            document.getElementById('chartTypeInput').value = this.dataset.value;
+            updateFieldVisibility(this.dataset.value);
+        });
+    });
+
+    function updateFieldVisibility(type) {
+        var xGroup = document.getElementById('xColGroup');
+        var yGroup = document.getElementById('yColGroup');
+        var multiGroup = document.getElementById('multiColGroup');
+
+        xGroup.style.display = 'block';
+        yGroup.style.display = 'none';
+        multiGroup.style.display = 'none';
+
+        if (type === 'scatter' || type === 'line') {
+            yGroup.style.display = 'block';
+        } else if (type === 'box' || type === 'violin') {
+            multiGroup.style.display = 'block';
+            xGroup.style.display = 'none';
+        } else if (type === 'heatmap' || type === 'correlation_matrix') {
+            xGroup.style.display = 'none';
+        }
+    }
+
+    // Init visibility
+    updateFieldVisibility(document.getElementById('chartTypeInput').value);
+
+    {% if chart_data %}
+    renderPlotly('mainChart', {{ chart_data|safe }}, {{ chart_layout|safe }});
+    {% endif %}
+</script>
+{% endblock %}
+

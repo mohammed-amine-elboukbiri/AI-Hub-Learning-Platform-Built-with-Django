@@ -1,0 +1,9 @@
+Django==6.1.2
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+openpyxl
+xlsxwriter
+reportlab

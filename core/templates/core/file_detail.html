@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load static core_filters %}
+
+{% block title %}{{ uploaded.name }}{% endblock %}
+{% block page_title %}{{ uploaded.name }}{% endblock %}
+{% block page_subtitle %}Détails du fichier et aperçu des données{% endblock %}
+
+{% block content %}
+<!-- File Info -->
+<div class="stat-grid" style="margin-bottom: 20px;">
+    <div class="stat-card info">
+        <div class="stat-label">Lignes</div>
+        <div class="stat-value">{{ uploaded.rows }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Colonnes</div>
+        <div class="stat-value">{{ uploaded.columns }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-label">Taille du fichier</div>
+        <div class="stat-value">{{ uploaded.file_size_display }}</div>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">Doublons</div>
+        <div class="stat-value">{{ duplicates }}</div>
+    </div>
+</div>
+
+<!-- Quick Analysis Links -->
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-rocket"></i> Analyser ce fichier</h3>
+    </div>
+    <div class="card-body">
+        <div class="btn-group-custom">
+            <a href="{% url 'descriptive_file' uploaded.pk %}" class="btn-primary-custom btn-sm"><i class="fas fa-calculator"></i> Stats descriptives</a>
+            <a href="{% url 'trend_analysis' uploaded.pk %}" class="btn-outline-custom btn-sm"><i class="fas fa-chart-line"></i> Tendances</a>
+            <a href="{% url 'pandas_lab' uploaded.pk %}" class="btn-outline-custom btn-sm"><i class="fas fa-table"></i> Labo Pandas</a>
+            <a href="{% url 'visualization_lab' uploaded.pk %}" class="btn-outline-custom btn-sm"><i class="fas fa-chart-pie"></i> Visualisation</a>
+            <a href="{% url 'scipy_lab' uploaded.pk %}" class="btn-outline-custom btn-sm"><i class="fas fa-flask"></i> Labo SciPy</a>
+        </div>
+    </div>
+</div>
+
+<!-- Column Info -->
+{% if uploaded.column_info %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-columns"></i> Informations sur les colonnes</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Colonne</th><th>Type de données</th><th>Valeurs manquantes</th></tr></thead>
+                <tbody>
+                {% for col, dtype in uploaded.column_info.items %}
+                <tr>
+                    <td><strong>{{ col }}</strong></td>
+                    <td><span class="badge-custom badge-info">{{ dtype }}</span></td>
+                    <td>{% for mcol, mcount in missing.items %}{% if mcol == col %}{{ mcount }}{% endif %}{% endfor %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Column Statistics -->
+{% if col_stats %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-chart-bar"></i> Statistiques des colonnes numériques</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Statistique</th>
+                        {% for col_name in col_stats %}<th>{{ col_name }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for col_name, col_data in col_stats.items %}
+                {% if forloop.first %}
+                {% for stat_key, stat_val in col_data.items %}
+                <tr>
+                    <td><strong>{{ stat_key|libelle }}</strong></td>
+                    {% for cn, cd in col_stats.items %}
+                    <td>{% for sk, sv in cd.items %}{% if sk == stat_key %}{{ sv }}{% endif %}{% endfor %}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Data Preview -->
+{% if preview_html %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-table"></i> Aperçu des données (50 premières lignes)</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            {{ preview_html|safe }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Delete -->
+<div class="text-end mt-3">
+    <button onclick="confirmDelete('{% url 'file_delete' uploaded.pk %}', '{{ uploaded.name|escapejs }}')" class="btn-danger-custom btn-sm">
+        <i class="fas fa-trash"></i> Supprimer le fichier
+    </button>
+</div>
+{% endblock %}

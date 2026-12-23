@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Algèbre linéaire{% endblock %}
+{% block page_title %}Algèbre linéaire{% endblock %}
+{% block page_subtitle %}Systèmes, matrices, déterminants et valeurs propres, étape par étape{% endblock %}
+
+{% block content %}
+<div class="tab-container calc-page">
+    <div class="tab-nav-custom">
+        <button class="tab-item {% if tab == 'system' %}active{% endif %}" data-tab="tab-system">Système linéaire</button>
+        <button class="tab-item {% if tab == 'matvec' %}active{% endif %}" data-tab="tab-matvec">Matrice × vecteur</button>
+        <button class="tab-item {% if tab == 'matmat' %}active{% endif %}" data-tab="tab-matmat">Matrice × matrice</button>
+        <button class="tab-item {% if tab == 'dot' %}active{% endif %}" data-tab="tab-dot">Produit scalaire</button>
+        <button class="tab-item {% if tab == 'det' %}active{% endif %}" data-tab="tab-det">Déterminant</button>
+        <button class="tab-item {% if tab == 'inverse' %}active{% endif %}" data-tab="tab-inverse">Inverse</button>
+        <button class="tab-item {% if tab == 'eigen' %}active{% endif %}" data-tab="tab-eigen">Valeurs propres</button>
+    </div>
+
+    <!-- Linear system -->
+    <div class="tab-pane-custom {% if tab == 'system' %}active{% endif %}" id="tab-system">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-equals"></i> Système linéaire</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="system">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "3 1 8\n1 -2 5"}'>Système du cours</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice augmentée [A | b]</label>
+                        <textarea name="matrix" rows="4" class="form-control matrix-input">{{ forms.system.matrix }}</textarea>
+                        <small style="color: var(--text-secondary);">Une équation par ligne : les coefficients, puis le second membre. 3a + b = 8 s'écrit 3 1 8.</small>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Résoudre</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'system' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>Une matrice est d'abord un outil pour résoudre des équations linéaires. L'élimination de Gauss combine les lignes (L₁, L₂, …) jusqu'à pouvoir lire directement chaque inconnue.</p>
+                        <p>Opérations permises : échanger deux lignes, multiplier une ligne par un nombre non nul, ajouter à une ligne un multiple d'une autre.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matrix × vector -->
+    <div class="tab-pane-custom {% if tab == 'matvec' %}active{% endif %}" id="tab-matvec">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-long-arrow-alt-right"></i> Matrice × vecteur</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="matvec">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "0 -1\n1 0", "vector": "1 0"}'>Rotation de 90°</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "2 0\n0 3", "vector": "1 1"}'>Échelle ×2, ×3</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice M</label>
+                        <textarea name="matrix" rows="3" class="form-control matrix-input">{{ forms.matvec.matrix }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne de la matrice par ligne, valeurs séparées par des espaces. Les fractions comme 1/3 sont acceptées (6 × 6 maximum).</small>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Vecteur v</label>
+                        <input type="text" name="vector" value="{{ forms.matvec.vector }}" class="form-control">
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'matvec' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <p>Multiplier un vecteur par une matrice le déplace dans l'espace selon une règle fixe. Chaque colonne de la matrice montre où arrive le vecteur de base correspondant : la colonne 1 est l'image de i, la colonne 2 celle de j.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matrix × matrix -->
+    <div class="tab-pane-custom {% if tab == 'matmat' %}active{% endif %}" id="tab-matmat">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-clone"></i> Matrice × matrice</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="matmat">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"m": "2 0\n0 3", "n": "0 -1\n1 0"}'>Rotation, puis échelle</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice M (appliquée en second)</label>
+                        <textarea name="m" rows="3" class="form-control matrix-input">{{ forms.matmat.m }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne de la matrice par ligne, valeurs séparées par des espaces. Les fractions comme 1/3 sont acceptées (6 × 6 maximum).</small>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice N (appliquée en premier)</label>
+                        <textarea name="n" rows="3" class="form-control matrix-input">{{ forms.matmat.n }}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'matmat' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">(MN)v = M(Nv)</div>
+                        <p>Multiplier deux matrices revient à composer deux transformations : celle de droite s'applique en premier, comme f(g(x)). Chaque case du produit est le produit scalaire d'une ligne de M et d'une colonne de N.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dot product -->
+    <div class="tab-pane-custom {% if tab == 'dot' %}active{% endif %}" id="tab-dot">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-dot-circle"></i> Produit scalaire</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="dot">
+                    <div class="form-section">
+                        <label class="form-label-custom">Vecteur a</label>
+                        <input type="text" name="a" value="{{ forms.dot.a }}" class="form-control">
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Vecteur b</label>
+                        <input type="text" name="b" value="{{ forms.dot.b }}" class="form-control">
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'dot' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">a · b = Σ aᵢbᵢ = ‖a‖ ‖b‖ cos θ</div>
+                        <p>Le produit scalaire mesure à quel point deux vecteurs vont dans la même direction, en tenant compte de leurs longueurs. C'est la longueur de la projection de a sur b, multipliée par ‖b‖.</p>
+                        <p>D'où vient cos θ ? La loi des cosinus donne ‖a − b‖² = ‖a‖² + ‖b‖² − 2‖a‖‖b‖ cos θ, et en développant on obtient ‖a − b‖² = ‖a‖² − 2 a·b + ‖b‖². En comparant les deux, il reste a · b = ‖a‖ ‖b‖ cos θ.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Determinant -->
+    <div class="tab-pane-custom {% if tab == 'det' %}active{% endif %}" id="tab-det">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-vector-square"></i> Déterminant</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="det">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "3 1\n1 2"}'>Aire 5</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "2 4\n1 2"}'>Déterminant nul</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice carrée M</label>
+                        <textarea name="matrix" rows="3" class="form-control matrix-input">{{ forms.det.matrix }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne de la matrice par ligne, valeurs séparées par des espaces. Les fractions comme 1/3 sont acceptées (6 × 6 maximum).</small>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'det' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">det(M) = ad − bc &nbsp; (2×2)</div>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>Cas</th><th>Signification</th></tr></thead>
+                            <tbody>
+                            <tr><td>|det| </td><td>Facteur par lequel les aires sont multipliées</td></tr>
+                            <tr><td>det &lt; 0</td><td>L'orientation est aussi inversée, comme dans un miroir</td></tr>
+                            <tr><td>det = 0</td><td>Le plan est écrasé sur une droite ou un point : matrice non inversible</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inverse -->
+    <div class="tab-pane-custom {% if tab == 'inverse' %}active{% endif %}" id="tab-inverse">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-undo"></i> Inverse</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="inverse">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "2 1\n1 1"}'>Matrice du cours</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "2 4\n1 2"}'>Sans inverse</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice carrée M</label>
+                        <textarea name="matrix" rows="3" class="form-control matrix-input">{{ forms.inverse.matrix }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne de la matrice par ligne, valeurs séparées par des espaces. Les fractions comme 1/3 sont acceptées (6 × 6 maximum).</small>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'inverse' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">M⁻¹ = 1/(ad − bc) × [ d −b ; −c a ] &nbsp; (2×2)</div>
+                        <p>L'inverse annule la transformation : M⁻¹M = I. Il n'existe que si det(M) ≠ 0. Pour les matrices plus grandes, l'élimination de Gauss transforme [M | I] en [I | M⁻¹].</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Eigenvalues -->
+    <div class="tab-pane-custom {% if tab == 'eigen' %}active{% endif %}" id="tab-eigen">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-compass"></i> Valeurs propres</h3></div>
+                    <div class="card-body">
+                <form method="post" class="calc-form">
+                    {% csrf_token %}<input type="hidden" name="tab" value="eigen">
+                    <label class="form-label-custom">Exemples du cours</label>
+                    <div class="preset-list">
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "3 1\n0 2", "u": "1 1"}'>Matrice du cours</button>
+                        <button type="button" class="btn-outline-custom btn-sm" data-preset='{"matrix": "0 -1\n1 0", "u": "1 1"}'>Rotation (pas de λ réel)</button>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Matrice carrée M</label>
+                        <textarea name="matrix" rows="3" class="form-control matrix-input">{{ forms.eigen.matrix }}</textarea>
+                        <small style="color: var(--text-secondary);">Une ligne de la matrice par ligne, valeurs séparées par des espaces. Les fractions comme 1/3 sont acceptées (6 × 6 maximum).</small>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">Vecteur test u (facultatif)</label>
+                        <input type="text" name="u" value="{{ forms.eigen.u }}" class="form-control">
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;"><i class="fas fa-calculator"></i> Calculer</button>
+                </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                {% if result and tab == 'eigen' %}{% include "partials/calc_result.html" %}{% endif %}
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-graduation-cap"></i> Rappel de cours</h3></div>
+                    <div class="card-body" style="line-height: 1.7;">
+                        <div class="formula-display">Mv = λv &nbsp; avec &nbsp; det(M − λI) = 0</div>
+                        <p>Un vecteur propre reste sur sa propre droite quand on applique la matrice. La valeur propre λ est son facteur d'échelle.</p>
+                        <div class="table-responsive"><table class="data-table">
+                            <thead><tr><th>λ</th><th>Effet visuel</th></tr></thead>
+                            <tbody>
+                            <tr><td>λ &gt; 1</td><td>Étiré</td></tr>
+                            <tr><td>0 &lt; λ &lt; 1</td><td>Comprimé vers l'origine</td></tr>
+                            <tr><td>λ = 1</td><td>Aucun changement</td></tr>
+                            <tr><td>λ = 0</td><td>Écrasé sur l'origine (det = 0)</td></tr>
+                            <tr><td>λ &lt; 0</td><td>Inversé, et mis à l'échelle</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{# Shared result card: steps, metrics, tables, conclusion, notes, charts. #}
+<div class="content-card fade-in">
+    <div class="card-header-custom"><h3><i class="fas fa-poll"></i> {{ result.title }}</h3></div>
+    <div class="card-body">
+        {% if result.hypotheses %}
+        <div class="formula-display" style="text-align: left; font-family: inherit; margin-top: 0;">
+            <strong>H₀:</strong> {{ result.hypotheses.0 }}<br>
+            <strong>H₁:</strong> {{ result.hypotheses.1 }}
+        </div>
+        {% endif %}
+
+        {% if result.metrics %}
+        <div class="results-grid">
+            {% for label, value in result.metrics %}
+            <div class="result-item"><div class="result-label">{{ label }}</div><div class="result-value" style="font-size: 17px;">{{ value }}</div></div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.steps %}
+        <h4 class="calc-heading">Étapes</h4>
+        {% for step in result.steps %}
+        <div class="step-display calc-step">
+            <span class="step-number">{{ forloop.counter }}</span>
+            <div class="calc-step-body">
+                {% if step.parts %}
+                {% for item in step.parts %}
+                {% if item.m %}
+                <table class="matrix">
+                    {% for row in item.m %}
+                    <tr>{% for x in row %}<td{% if item.bar and forloop.counter0 == item.bar %} class="matrix-bar"{% endif %}>{{ x }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </table>
+                {% else %}<span>{{ item.t }}</span>{% endif %}
+                {% endfor %}
+                {% else %}{{ step.text }}{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% if result.conclusion %}
+        <div class="{% if result.conclusion.alert %}warning-box{% else %}interpretation-box{% endif %}">
+            <div class="{% if result.conclusion.alert %}warning-title{% else %}interp-title{% endif %}">
+                <i class="fas fa-{% if result.conclusion.alert %}exclamation-triangle{% else %}check-circle{% endif %}"></i> {{ result.conclusion.title }}
+            </div>
+            {{ result.conclusion.text }}
+        </div>
+        {% endif %}
+
+        {% for table in result.tables %}
+        {% if table.title %}<h4 class="calc-heading">{{ table.title }}</h4>{% endif %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr>{% for h in table.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for row in table.rows %}<tr>{% for x in row %}<td>{{ x }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        {% for note in result.notes %}
+        <div class="{% if note.warning %}warning-box{% else %}explanation-box{% endif %}">
+            <div class="{% if note.warning %}warning-title{% else %}explanation-title{% endif %}">
+                <i class="fas fa-{% if note.warning %}exclamation-triangle{% else %}info-circle{% endif %}"></i> {{ note.title }}
+            </div>
+            {{ note.text }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% for chart in result.charts %}
+<div class="content-card fade-in">
+    <div class="card-body"><div class="chart-container" id="{{ chart.id }}" data-calc-chart="{{ chart.id }}-json"></div></div>
+    {% with json_id=chart.id|add:"-json" %}{{ chart|json_script:json_id }}{% endwith %}
+</div>
+{% endfor %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load static %}
+{% load core_filters %}
+
+{% block title %}Labo Pandas — {{ uploaded.name }}{% endblock %}
+{% block page_title %}Labo Pandas{% endblock %}
+{% block page_subtitle %}{{ uploaded.name }} — {{ total_rows }} lignes × {{ total_cols }} colonnes{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Operations Sidebar -->
+    <div class="col-lg-3">
+        <div class="content-card" style="position: sticky; top: 88px;">
+            <div class="card-header-custom"><h3><i class="fas fa-tools"></i> Opérations</h3></div>
+            <div class="card-body" style="padding: 8px;">
+                {% for op_val, op_label, op_icon in operations_list %}
+                <form method="post" style="margin-bottom: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="operation" value="{{ op_val }}">
+                    {% if op_val == "head" or op_val == "tail" %}
+                    <input type="hidden" name="n_rows" value="20">
+                    {% endif %}
+                    <button type="submit" class="nav-item {% if operation == op_val %}active{% endif %}" style="width: 100%; text-align: left; background: none; border: none; cursor: pointer; border-left: 3px solid {% if operation == op_val %}var(--primary){% else %}transparent{% endif %};">
+                        <i class="fas fa-{{ op_icon }}"></i>
+                        <span>{{ op_label }}</span>
+                    </button>
+                </form>
+                {% endfor %}
+                <div class="divider"></div>
+                <div class="btn-group-custom" style="padding: 8px;">
+                    <form method="post" style="flex: 1;">
+                        {% csrf_token %}
+                        <input type="hidden" name="operation" value="export_csv">
+                        <button type="submit" class="btn-secondary-custom btn-sm" style="width: 100%;"><i class="fas fa-file-csv"></i> CSV</button>
+                    </form>
+                    <form method="post" style="flex: 1;">
+                        {% csrf_token %}
+                        <input type="hidden" name="operation" value="export_excel">
+                        <button type="submit" class="btn-secondary-custom btn-sm" style="width: 100%;"><i class="fas fa-file-excel"></i> Excel</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-lg-9">
+        <!-- Advanced Operations Form -->
+        {% if operation == 'select_columns' or operation == 'filter' or operation == 'sort' or operation == 'groupby' or operation == 'value_counts' %}
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-sliders-h"></i> {{ operation|libelle }} — Paramètres</h3></div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="operation" value="{{ operation }}">
+                    {% if operation == 'select_columns' %}
+                    <label class="form-label-custom">Choisir les colonnes :</label>
+                    <div class="column-checkbox-grid">
+                        {% for col in all_cols %}
+                        <label class="column-checkbox-item">
+                            <input type="checkbox" name="sel_columns" value="{{ col }}" checked><span>{{ col }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% elif operation == 'filter' %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label-custom">Colonne :</label>
+                            <select name="filter_column" class="form-select">{% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label-custom">Opérateur :</label>
+                            <select name="filter_op" class="form-select">
+                                <option value="==">=</option><option value="!=">≠</option>
+                                <option value=">">&gt;</option><option value="<">&lt;</option>
+                                <option value=">=">&ge;</option><option value="<=">&le;</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Valeur :</label>
+                            <input type="text" name="filter_value" class="form-control" placeholder="Entrez une valeur">
+                        </div>
+                    </div>
+                    {% elif operation == 'sort' %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Colonne :</label>
+                            <select name="sort_column" class="form-select">{% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Ordre :</label>
+                            <select name="sort_order" class="form-select"><option value="asc">Croissant</option><option value="desc">Décroissant</option></select>
+                        </div>
+                    </div>
+                    {% elif operation == 'groupby' %}
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label-custom">Regrouper par :</label>
+                            <select name="group_column" class="form-select">{% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label-custom">Colonne à agréger :</label>
+                            <select name="agg_column" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label-custom">Fonction :</label>
+                            <select name="agg_func" class="form-select">
+                                <option value="mean">Moyenne</option><option value="sum">Somme</option>
+                                <option value="count">Effectif</option><option value="min">Min</option><option value="max">Max</option>
+                            </select>
+                        </div>
+                    </div>
+                    {% elif operation == 'value_counts' %}
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label-custom">Colonne :</label>
+                            <select name="vc_column" class="form-select">{% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn-primary-custom mt-3"><i class="fas fa-play"></i> Exécuter</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Results -->
+        {% if result_html %}
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-table"></i> Résultat — {{ operation|libelle }}</h3></div>
+            <div class="card-body">
+                <div class="table-responsive">{{ result_html|safe }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% for chart in charts %}
+        <div class="content-card fade-in">
+            <div class="card-body"><div class="chart-container" id="{{ chart.id }}"></div></div>
+        </div>
+        {% endfor %}
+
+        <!-- Data Preview -->
+        {% if not result_html %}
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-eye"></i> Aperçu des données (10 premières lignes)</h3></div>
+            <div class="card-body">
+                <div class="table-responsive">{{ preview_html|safe }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-3"><a href="{% url 'pandas_select' %}" class="btn-secondary-custom"><i class="fas fa-arrow-left"></i> Retour</a></div>
+{% endblock %}
+
+{% block extra_js %}
+{% if charts %}
+<script>
+{% for chart in charts %}
+    renderPlotly('{{ chart.id }}', {{ chart.data|safe }}, {{ chart.layout|safe }});
+{% endfor %}
+</script>
+{% endif %}
+{% endblock %}

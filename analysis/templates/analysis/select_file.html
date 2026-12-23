@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ section_title|default:"Select File" }}{% endblock %}
+{% block page_title %}{{ section_title|default:"Select File" }}{% endblock %}
+{% block page_subtitle %}{{ section_subtitle|default:"Choose a data file to begin" }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="{{ section_icon|default:'fas fa-file' }}"></i> Choisir un fichier</h3>
+        <a href="{% url 'file_upload' %}" class="btn-primary-custom btn-sm"><i class="fas fa-plus"></i> Importer un fichier</a>
+    </div>
+    <div class="card-body">
+        {% if files %}
+        <div class="file-select-grid">
+            {% for f in files %}
+            <a href="{% url target_url_name f.pk %}" class="file-select-card">
+                <div class="file-icon"><i class="fas fa-file-excel"></i></div>
+                <h4>{{ f.name }}</h4>
+                <div class="file-meta">
+                    <span><i class="fas fa-table"></i> {{ f.rows }} lignes × {{ f.columns }} colonnes</span><br>
+                    <span><i class="fas fa-weight-hanging"></i> {{ f.file_size_display }}</span> ·
+                    <span><i class="fas fa-clock"></i> {{ f.uploaded_at|date:"d M" }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="fas fa-folder-open"></i></div>
+            <div class="empty-state-title">Aucun fichier importé</div>
+            <div class="empty-state-text">Importez d'abord un fichier de données pour utiliser cette fonction.</div>
+            <a href="{% url 'file_upload' %}" class="btn-primary-custom"><i class="fas fa-upload"></i> Importer un fichier</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
