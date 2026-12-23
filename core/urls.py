@@ -2,6 +2,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    # Uploaded files are private: they are only served to their owner.
+    path('media/<path:path>', views.media, name='media'),
     path('', views.dashboard, name='dashboard'),
     path('files/', views.file_list, name='file_list'),
     path('files/upload/', views.file_upload, name='file_upload'),

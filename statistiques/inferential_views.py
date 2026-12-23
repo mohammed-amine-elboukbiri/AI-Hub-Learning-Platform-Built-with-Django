@@ -5,6 +5,7 @@ import re
 import numpy as np
 import pandas as pd
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from core.models import AnalysisHistory, UploadedFile
@@ -88,19 +89,19 @@ def pct(alpha):
     return f'{alpha * 100:g} %'
 
 
-def _numeric_columns():
-    """Numeric columns of every uploaded file, for the drop-down list."""
+def _numeric_columns(files):
+    """Numeric columns of the given files, for the drop-down list."""
     groups = []
-    for f in UploadedFile.objects.all():
+    for f in files:
         cols = [c for c, t in (f.column_info or {}).items() if t.lower().startswith(('int', 'float'))]
         if cols:
             groups.append({'name': f.name, 'options': [(f'{f.pk}|{c}', c) for c in cols]})
     return groups
 
 
-def _read_column(value):
+def _read_column(value, files):
     pk, _, col = value.partition('|')
-    uploaded = UploadedFile.objects.filter(pk=pk).first() if pk.isdigit() else None
+    uploaded = files.filter(pk=pk).first() if pk.isdigit() else None
     if uploaded is None:
         raise ValueError("Choisissez une colonne d'un fichier importé.")
     try:
@@ -115,7 +116,7 @@ def _read_column(value):
     return uploaded, data
 
 
-def _sample(form):
+def _sample(form, files):
     """Common part of the mean test and the confidence interval."""
     source = _choice(form, 'source', ['summary', 'raw', 'column'])
     sigma = _float(form, 'sigma', 'σ connu') if form['sigma'].strip() else None
@@ -129,7 +130,7 @@ def _sample(form):
         if source == 'raw':
             data = _numbers(form['raw'], 'Données')
         else:
-            uploaded, data = _read_column(form['column'])
+            uploaded, data = _read_column(form['column'], files)
         if len(data) < 2:
             raise ValueError('Il faut au moins 2 valeurs.')
         xbar, n = calculs.moyenne(data), len(data)
@@ -203,7 +204,7 @@ def _tail_regions(tail, c):
 
 # ── One function per tab ────────────────────────────────────
 
-def _run_zscore(form):
+def _run_zscore(form, files):
     rows, points = [], []
     pairs = [('A', '')]
     if any(form[k].strip() for k in ('x2', 'mu2', 'sigma2')):
@@ -235,10 +236,10 @@ def _run_zscore(form):
     }
 
 
-def _run_mean(form):
+def _run_mean(form, files):
     mu0, alpha = _float(form, 'mu0', 'Valeur de référence μ₀'), _alpha(form)
     tail = _choice(form, 'tail', list(TAIL_SIGN))
-    smp = _sample(form)
+    smp = _sample(form, files)
     r = inf.mean_test(smp['xbar'], mu0, smp['sd'], smp['n'], alpha, tail, smp['kind'])
     k, crit, stat = smp['kind'], r['critical'], r['stat']
     crit_text = {inf.TWO_SIDED: f'±{fmt(crit)}', inf.RIGHT: fmt(crit), inf.LEFT: fmt(-crit)}[tail]
@@ -302,7 +303,7 @@ def _decisions_table(p):
                       'Rejeter H₀' if p <= a else 'Ne pas rejeter H₀'] for a in (0.10, 0.05, 0.01)]}
 
 
-def _run_chi2(form):
+def _run_chi2(form, files):
     alpha = _alpha(form)
     if _choice(form, 'mode', ['independence', 'goodness']) == 'independence':
         table = [_counts(ln, 'Effectifs observés') for ln in form['table'].strip().splitlines() if ln.strip()]
@@ -363,7 +364,7 @@ def _run_chi2(form):
     }
 
 
-def _run_pvalue(form):
+def _run_pvalue(form, files):
     kind = _choice(form, 'law', ['z', 't', 'chi2'])
     stat = _float(form, 'stat', 'Statistique')
     df = None if kind == 'z' else _int(form, 'df', 'Degrés de liberté', 1, 10 ** 6)
@@ -389,9 +390,9 @@ def _run_pvalue(form):
     }
 
 
-def _run_ci(form):
+def _run_ci(form, files):
     alpha = _alpha(form)
-    smp = _sample(form)
+    smp = _sample(form, files)
     k, letter = smp['kind'], smp['kind']
     ci = inf.confidence_interval(smp['xbar'], smp['sd'], smp['n'], alpha, k)
     levels = [(a, inf.confidence_interval(smp['xbar'], smp['sd'], smp['n'], a, k)) for a in (0.10, 0.05, 0.01)]
@@ -425,7 +426,7 @@ def _run_ci(form):
     }
 
 
-def _run_simulation(form):
+def _run_simulation(form, files):
     mu, sigma = _float(form, 'mu', 'Vraie moyenne μ'), _float(form, 'sigma', 'σ')
     if sigma <= 0:
         raise ValueError('σ doit être supérieur à 0.')
@@ -458,9 +459,11 @@ TITLES = {'zscore': 'Score z', 'mean': "Test d'une moyenne", 'chi2': 'Test du χ
           'ci': 'Intervalle de confiance'}
 
 
+@login_required
 def inferential_stats(request):
     forms = {tab: dict(values) for tab, values in DEFAULTS.items()}
     tab, result = 'concepts', None
+    files = UploadedFile.objects.filter(user=request.user)
 
     if request.method == 'POST' and request.POST.get('tab') in TABS:
         tab = request.POST['tab']
@@ -468,9 +471,10 @@ def inferential_stats(request):
         for key in form:
             form[key] = request.POST.get(key, '')
         try:
-            result = TABS[tab](form)
+            result = TABS[tab](form, files)
             if 'save' in result:
                 AnalysisHistory.objects.create(
+                    user=request.user,
                     file=result.get('file'), analysis_type='inferential',
                     title=f'Inférence : {TITLES[tab]}',
                     parameters={k: v for k, v in form.items() if v.strip()},
@@ -481,7 +485,7 @@ def inferential_stats(request):
 
     return render(request, 'statistiques/inferential.html', {
         'active_page': 'inferential', 'tab': tab, 'forms': forms, 'result': result,
-        'columns': _numeric_columns(),
+        'columns': _numeric_columns(files),
         'alphas': [(a, pct(float(a)), pct(1 - float(a))) for a in ALPHAS],
         'tails': [(inf.TWO_SIDED, 'Bilatéral (μ ≠ μ₀)'), (inf.RIGHT, 'Unilatéral à droite (μ > μ₀)'),
                   (inf.LEFT, 'Unilatéral à gauche (μ < μ₀)')],

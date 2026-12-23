@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from scipy import stats as sp_stats
 from scipy import interpolate
 from core.libelles import libelle
@@ -39,9 +40,10 @@ def _paired_values(df, col1, col2):
 
 # ─── File selectors ────────────────────────────────────────
 
+@login_required
 def trend_select(request):
     return render(request, 'analysis/select_file.html', {
-        'files': UploadedFile.objects.all(),
+        'files': UploadedFile.objects.filter(user=request.user),
         'active_page': 'trends',
         'target_url_name': 'trend_analysis',
         'section_title': 'Analyse de tendances',
@@ -50,9 +52,10 @@ def trend_select(request):
     })
 
 
+@login_required
 def pandas_select(request):
     return render(request, 'analysis/select_file.html', {
-        'files': UploadedFile.objects.all(),
+        'files': UploadedFile.objects.filter(user=request.user),
         'active_page': 'pandas',
         'target_url_name': 'pandas_lab',
         'section_title': 'Labo Pandas',
@@ -61,9 +64,10 @@ def pandas_select(request):
     })
 
 
+@login_required
 def scipy_select(request):
     return render(request, 'analysis/select_file.html', {
-        'files': UploadedFile.objects.all(),
+        'files': UploadedFile.objects.filter(user=request.user),
         'active_page': 'scipy',
         'target_url_name': 'scipy_lab',
         'section_title': 'Labo SciPy',
@@ -74,8 +78,9 @@ def scipy_select(request):
 
 # ─── Trend Analysis ───────────────────────────────────────
 
+@login_required
 def trend_analysis(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         df = _load_file(uploaded)
     except Exception as e:
@@ -177,6 +182,7 @@ def trend_analysis(request, file_id):
             if results:
                 save_results = {k: v for k, v in results.items() if not isinstance(v, dict)}
                 AnalysisHistory.objects.create(
+                    user=request.user,
                     file=uploaded, analysis_type='trends',
                     title=f'Tendances ({libelle(analysis_type)}) — {uploaded.name}',
                     parameters={'analysis_type': analysis_type},
@@ -199,6 +205,7 @@ def trend_analysis(request, file_id):
 
 # ─── Combinatorics ────────────────────────────────────────
 
+@login_required
 def combinatorics(request):
     results = None
     n_val = ''
@@ -236,6 +243,7 @@ def combinatorics(request):
                 results['arrangement_steps'] = ' × '.join(str(i) for i in range(n, n - k, -1)) or '1'
 
             AnalysisHistory.objects.create(
+                user=request.user,
                 analysis_type='combinatorics',
                 title=f'Combinatoire : n={n}, k={k}',
                 parameters={'n': n, 'k': k},
@@ -254,8 +262,9 @@ def combinatorics(request):
 
 # ─── Pandas Lab ───────────────────────────────────────────
 
+@login_required
 def pandas_lab(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         df = _load_file(uploaded)
     except Exception as e:
@@ -379,6 +388,7 @@ def pandas_lab(request, file_id):
 
             if operation not in ('export_csv', 'export_excel'):
                 AnalysisHistory.objects.create(
+                    user=request.user,
                     file=uploaded, analysis_type='pandas',
                     title=f'Pandas : {libelle(operation)} — {uploaded.name}',
                     parameters={'operation': operation},
@@ -421,8 +431,9 @@ def pandas_lab(request, file_id):
 
 # ─── SciPy Lab ───────────────────────────────────────────
 
+@login_required
 def scipy_lab(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         df = _load_file(uploaded)
     except Exception as e:
@@ -586,6 +597,7 @@ def scipy_lab(request, file_id):
                     except (TypeError, ValueError):
                         save_res[k] = str(v)
                 AnalysisHistory.objects.create(
+                    user=request.user,
                     file=uploaded, analysis_type='scipy',
                     title=f'SciPy : {libelle(test_type)} — {uploaded.name}',
                     parameters={'test_type': test_type},

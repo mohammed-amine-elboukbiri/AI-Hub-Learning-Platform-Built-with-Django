@@ -1,0 +1,14 @@
+.compte-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg-primary); }
+.compte-carte { width: 100%; max-width: 440px; padding: 32px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg); }
+.compte-logo { color: var(--primary); font-weight: 700; margin-bottom: 16px; }
+.compte-carte h1 { font-size: 24px; font-weight: 700; margin-bottom: 20px; }
+.compte-champ { margin-bottom: 18px; }
+.compte-champ label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.compte-champ input { width: 100%; padding: 10px 12px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); }
+.compte-champ input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.compte-aide { margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+.compte-aide ul { margin: 0; padding-left: 18px; }
+.compte-carte .errorlist { list-style: none; margin: 6px 0; padding: 0; color: #dc2626; font-size: 13px; }
+.compte-carte form > .btn-primary-custom { width: 100%; justify-content: center; }
+.compte-liens { display: flex; justify-content: space-between; gap: 12px; margin: 20px 0 0; font-size: 14px; }
+.compte-liens a { color: var(--primary); }

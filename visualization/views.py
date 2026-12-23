@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from core.libelles import libelle
 from core.models import UploadedFile, AnalysisHistory
@@ -32,15 +33,17 @@ def _load_file(uploaded):
     return pd.read_excel(uploaded.file.path)
 
 
+@login_required
 def viz_select(request):
     return render(request, 'visualization/select_file.html', {
-        'files': UploadedFile.objects.all(),
+        'files': UploadedFile.objects.filter(user=request.user),
         'active_page': 'visualization',
     })
 
 
+@login_required
 def visualization_lab(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         df = _load_file(uploaded)
     except Exception as e:
@@ -191,6 +194,7 @@ def visualization_lab(request, file_id):
 
                     # Save to history
                     history = AnalysisHistory.objects.create(
+                        user=request.user,
                         file=uploaded, analysis_type='visualization',
                         title=f'{libelle(chart_type)} — {uploaded.name}',
                         parameters={'chart_type': chart_type, 'x_col': x_col, 'y_col': y_col},
