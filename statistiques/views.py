@@ -2,10 +2,12 @@ import json
 import pandas as pd
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from . import calculs
 from core.models import UploadedFile, AnalysisHistory
 
 
+@login_required
 def descriptive_stats(request):
     """Manual data entry for descriptive statistics (preserves original index logic)."""
     resultats = None
@@ -15,7 +17,7 @@ def descriptive_stats(request):
     box_layout = None
     saisie = ""
 
-    files = UploadedFile.objects.all()
+    files = UploadedFile.objects.filter(user=request.user)
 
     if request.method == "POST":
         saisie = request.POST.get("donnees", "")
@@ -50,6 +52,7 @@ def descriptive_stats(request):
 
             # Save to history
             AnalysisHistory.objects.create(
+                user=request.user,
                 analysis_type='descriptive',
                 title=f'Statistiques descriptives, saisie manuelle ({len(data)} valeurs)',
                 parameters={'input': saisie},
@@ -70,9 +73,10 @@ def descriptive_stats(request):
     })
 
 
+@login_required
 def descriptive_file(request, file_id):
     """Descriptive statistics from an uploaded file."""
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         ext = uploaded.name.rsplit('.', 1)[-1].lower()
         df = pd.read_csv(uploaded.file.path) if ext == 'csv' else pd.read_excel(uploaded.file.path)
@@ -132,6 +136,7 @@ def descriptive_file(request, file_id):
                     for k, v in stats.items():
                         flat_results[f'{col}__{k}'] = v
                 AnalysisHistory.objects.create(
+                    user=request.user,
                     file=uploaded,
                     analysis_type='descriptive',
                     title=f'Stats descriptives — {uploaded.name}',
@@ -151,11 +156,13 @@ def descriptive_file(request, file_id):
     })
 
 
+@login_required
 def importer(request):
     """Legacy redirect — now handled by core file_upload."""
     return redirect('file_upload')
 
 
+@login_required
 def analyse(request):
     """Legacy session-based analysis (backward compatible)."""
     colonnes = request.session.get("colonnes")

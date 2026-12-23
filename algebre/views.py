@@ -2,6 +2,7 @@
 import math
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from core.models import AnalysisHistory
@@ -306,6 +307,7 @@ TABS = {'system': _run_system, 'matvec': _run_matvec, 'matmat': _run_matmat, 'do
         'det': _run_det, 'inverse': _run_inverse, 'eigen': _run_eigen}
 
 
+@login_required
 def linear_algebra(request):
     forms = {tab: dict(values) for tab, values in DEFAULTS.items()}
     tab, result = 'system', None
@@ -318,6 +320,7 @@ def linear_algebra(request):
         try:
             result = TABS[tab](form)
             AnalysisHistory.objects.create(
+                user=request.user,
                 analysis_type='algebra', title=f'Algèbre linéaire : {result["title"]}',
                 parameters=form, results=result['save'],
             )

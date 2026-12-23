@@ -2,16 +2,20 @@ import json
 import pandas as pd
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404
+from django.views.decorators.http import require_POST
 from core.libelles import lignes
 from core.models import UploadedFile, AnalysisHistory
 from core.forms import FileUploadForm
 
 
+@login_required
 def dashboard(request):
-    total_files = UploadedFile.objects.count()
-    total_analyses = AnalysisHistory.objects.count()
-    recent_files = UploadedFile.objects.all()[:5]
-    recent_analyses = AnalysisHistory.objects.select_related('file').all()[:5]
+    total_files = UploadedFile.objects.filter(user=request.user).count()
+    total_analyses = AnalysisHistory.objects.filter(user=request.user).count()
+    recent_files = UploadedFile.objects.filter(user=request.user)[:5]
+    recent_analyses = AnalysisHistory.objects.filter(user=request.user).select_related('file')[:5]
     return render(request, 'core/dashboard.html', {
         'active_page': 'dashboard',
         'total_files': total_files,
@@ -21,25 +25,19 @@ def dashboard(request):
     })
 
 
+@login_required
 def file_upload(request):
     if request.method == 'POST':
         form = FileUploadForm(request.POST, request.FILES)
         if form.is_valid():
             f = form.cleaned_data['file']
+            uploaded = None
             try:
-                ext = f.name.rsplit('.', 1)[-1].lower()
                 # Save file first
-                uploaded = UploadedFile(name=f.name, file=f, file_size=f.size)
+                uploaded = UploadedFile(user=request.user, name=f.name, file=f, file_size=f.size)
                 uploaded.save()
                 # Read with pandas to get metadata
-                if ext == 'csv':
-                    df = pd.read_csv(uploaded.file.path)
-                else:
-                    df = pd.read_excel(uploaded.file.path)
-                uploaded.rows = len(df)
-                uploaded.columns = len(df.columns)
-                uploaded.column_info = {col: str(df[col].dtype) for col in df.columns}
-                uploaded.save()
+                uploaded.save_metadata(uploaded.read())
                 messages.success(request, f'Fichier « {f.name} » importé avec succès ({uploaded.rows} lignes × {uploaded.columns} colonnes).')
                 return redirect('file_detail', file_id=uploaded.pk)
             except Exception:
@@ -54,16 +52,18 @@ def file_upload(request):
     })
 
 
+@login_required
 def file_list(request):
-    files = UploadedFile.objects.all()
+    files = UploadedFile.objects.filter(user=request.user)
     return render(request, 'core/file_list.html', {
         'active_page': 'files',
         'files': files,
     })
 
 
+@login_required
 def file_detail(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     try:
         ext = uploaded.name.rsplit('.', 1)[-1].lower()
         if ext == 'csv':
@@ -97,8 +97,10 @@ def file_detail(request, file_id):
     })
 
 
+@login_required
+@require_POST
 def file_delete(request, file_id):
-    uploaded = get_object_or_404(UploadedFile, pk=file_id)
+    uploaded = get_object_or_404(UploadedFile, pk=file_id, user=request.user)
     name = uploaded.name
     try:
         uploaded.file.delete(save=False)
@@ -109,9 +111,10 @@ def file_delete(request, file_id):
     return redirect('file_list')
 
 
+@login_required
 def history(request):
     type_filter = request.GET.get('type', '')
-    qs = AnalysisHistory.objects.select_related('file').all()
+    qs = AnalysisHistory.objects.filter(user=request.user).select_related('file')
     if type_filter:
         qs = qs.filter(analysis_type=type_filter)
     return render(request, 'core/history.html', {
@@ -122,28 +125,32 @@ def history(request):
     })
 
 
+@login_required
 def history_detail(request, pk):
-    analysis = get_object_or_404(AnalysisHistory.objects.select_related('file'), pk=pk)
+    analysis = get_object_or_404(AnalysisHistory.objects.select_related('file'), pk=pk, user=request.user)
     return render(request, 'core/history_detail.html', {
         'active_page': 'history',
         'analysis': analysis,
     })
 
 
+@login_required
+@require_POST
 def history_delete(request, pk):
-    analysis = get_object_or_404(AnalysisHistory, pk=pk)
+    analysis = get_object_or_404(AnalysisHistory, pk=pk, user=request.user)
     title = analysis.title
     analysis.delete()
     messages.success(request, f'Analyse « {title} » supprimée.')
     return redirect('history')
 
 
+@login_required
 def export_results(request, export_type, pk):
     from django.http import HttpResponse
     import xlsxwriter
     import io
 
-    analysis = get_object_or_404(AnalysisHistory, pk=pk)
+    analysis = get_object_or_404(AnalysisHistory, pk=pk, user=request.user)
     results = lignes(analysis.results)
 
     if export_type == 'csv':
@@ -237,3 +244,18 @@ def export_results(request, export_type, pk):
     messages.error(request, "Type d'export non valide.")
     return redirect('history_detail', pk=pk)
 
+
+@login_required
+def media(request, path):
+    """Serve an uploaded file or a chart to its owner (and to the staff allowed to see it in the admin)."""
+    for model, field in ((UploadedFile, 'file'), (AnalysisHistory, 'chart_image')):
+        found = model.objects.filter(**{field: path})
+        if not request.user.has_perm(f'core.view_{model._meta.model_name}'):
+            found = found.filter(user=request.user)
+        obj = found.first()
+        if obj:
+            try:
+                return FileResponse(getattr(obj, field).open(), as_attachment=model is UploadedFile)
+            except FileNotFoundError:
+                break
+    raise Http404

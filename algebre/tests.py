@@ -1,5 +1,6 @@
 from fractions import Fraction as F
 
+from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 
 from core.models import AnalysisHistory
@@ -61,6 +62,9 @@ class CourseExamplesTests(SimpleTestCase):
 
 class AlgebraPageTests(TestCase):
     url = '/algebra/'
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('test'))
 
     def test_every_tab(self):
         self.assertEqual(self.client.get(self.url).status_code, 200)

@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -55,6 +56,9 @@ class CourseExamplesTests(SimpleTestCase):
 
 class InferentialPageTests(TestCase):
     url = '/stats/inferential/'
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user('test'))
 
     def test_every_tab(self):
         self.assertEqual(self.client.get(reverse('inferential_stats')).status_code, 200)

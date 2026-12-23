@@ -126,10 +126,14 @@
                         <i class="fas fa-user"></i>
                     </div>
                     <div class="user-info">
-                        <span class="user-name">Étudiant</span>
+                        <span class="user-name">{{ user.username }}</span>
                         <span class="user-role">Module IA</span>
                     </div>
                 </div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="topbar-btn" title="Se déconnecter" aria-label="Se déconnecter"><i class="fas fa-sign-out-alt"></i></button>
+                </form>
             </div>
         </header>
 

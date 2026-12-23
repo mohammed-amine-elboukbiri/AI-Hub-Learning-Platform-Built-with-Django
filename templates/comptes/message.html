@@ -1,0 +1,6 @@
+{% extends "comptes/base.html" %}
+
+{% block content %}
+<p>{{ texte }}</p>
+<p class="compte-liens"><a href="{% url 'login' %}">Aller à la connexion</a></p>
+{% endblock %}
