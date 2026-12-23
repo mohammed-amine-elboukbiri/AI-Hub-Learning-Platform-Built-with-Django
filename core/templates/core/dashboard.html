@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block page_subtitle %}Bienvenue sur AI Hub — Vue d'ensemble de votre espace de travail{% endblock %}
+
+{% block content %}
+<!-- Stats Overview -->
+<div class="stat-grid">
+    <div class="stat-card info">
+        <div class="stat-card-header">
+            <div class="stat-card-icon"><i class="fas fa-file-alt"></i></div>
+        </div>
+        <div class="stat-label">Fichiers importés</div>
+        <div class="stat-value">{{ total_files }}</div>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-card-header">
+            <div class="stat-card-icon"><i class="fas fa-chart-bar"></i></div>
+        </div>
+        <div class="stat-label">Analyses effectuées</div>
+        <div class="stat-value">{{ total_analyses }}</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-card-header">
+            <div class="stat-card-icon"><i class="fas fa-brain"></i></div>
+        </div>
+        <div class="stat-label">Méthodes statistiques</div>
+        <div class="stat-value">6</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <div class="stat-card-icon"><i class="fas fa-flask"></i></div>
+        </div>
+        <div class="stat-label">Tests scientifiques</div>
+        <div class="stat-value">7</div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-title"><i class="fas fa-bolt"></i> Actions rapides</div>
+<div class="quick-actions-grid" style="margin-bottom: 28px;">
+    <a href="{% url 'file_upload' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--primary-light); color: var(--primary);">
+            <i class="fas fa-file-upload"></i>
+        </div>
+        <h4>Importer un fichier</h4>
+        <p>Fichier Excel ou CSV</p>
+    </a>
+    <a href="{% url 'descriptive_stats' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--success-light); color: var(--success);">
+            <i class="fas fa-calculator"></i>
+        </div>
+        <h4>Stats descriptives</h4>
+        <p>Moyenne, médiane, mode…</p>
+    </a>
+    <a href="{% url 'trend_select' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--info-light); color: var(--info);">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <h4>Analyse de tendances</h4>
+        <p>Corrélations et régression</p>
+    </a>
+    <a href="{% url 'combinatorics' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--warning-light); color: var(--warning);">
+            <i class="fas fa-layer-group"></i>
+        </div>
+        <h4>Combinatoire</h4>
+        <p>Factorielles et combinaisons</p>
+    </a>
+    <a href="{% url 'pandas_select' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--danger-light); color: var(--danger);">
+            <i class="fas fa-table"></i>
+        </div>
+        <h4>Labo Pandas</h4>
+        <p>Manipulation de données</p>
+    </a>
+    <a href="{% url 'viz_select' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: #faf5ff; color: #8b5cf6;">
+            <i class="fas fa-chart-pie"></i>
+        </div>
+        <h4>Visualisation</h4>
+        <p>Graphiques et diagrammes</p>
+    </a>
+    <a href="{% url 'scipy_select' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: #ecfdf5; color: #059669;">
+            <i class="fas fa-flask"></i>
+        </div>
+        <h4>Labo SciPy</h4>
+        <p>Tests statistiques</p>
+    </a>
+    <a href="{% url 'inferential_stats' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--primary-light); color: var(--primary);">
+            <i class="fas fa-balance-scale"></i>
+        </div>
+        <h4>Stats inférentielles</h4>
+        <p>Tests, p-valeur, intervalles</p>
+    </a>
+    <a href="{% url 'linear_algebra' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--info-light); color: var(--info);">
+            <i class="fas fa-border-all"></i>
+        </div>
+        <h4>Algèbre linéaire</h4>
+        <p>Matrices et valeurs propres</p>
+    </a>
+</div>
+
+<!-- Recent Files & Analyses -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-clock"></i> Fichiers récents</h3>
+                <a href="{% url 'file_list' %}" class="btn-outline-custom btn-sm">Tout voir</a>
+            </div>
+            <div class="card-body">
+                {% if recent_files %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Nom</th><th>Taille</th><th>Date</th></tr></thead>
+                        <tbody>
+                        {% for f in recent_files %}
+                        <tr>
+                            <td><a href="{% url 'file_detail' f.pk %}">{{ f.name }}</a></td>
+                            <td>{{ f.file_size_display }}</td>
+                            <td>{{ f.uploaded_at|date:"d M H:i" }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding: 30px;">
+                    <div class="empty-state-icon"><i class="fas fa-folder-open"></i></div>
+                    <p class="empty-state-text">Aucun fichier importé pour le moment</p>
+                    <a href="{% url 'file_upload' %}" class="btn-primary-custom btn-sm"><i class="fas fa-upload"></i> Importer un fichier</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-history"></i> Analyses récentes</h3>
+                <a href="{% url 'history' %}" class="btn-outline-custom btn-sm">Tout voir</a>
+            </div>
+            <div class="card-body">
+                {% if recent_analyses %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Titre</th><th>Type</th><th>Date</th></tr></thead>
+                        <tbody>
+                        {% for a in recent_analyses %}
+                        <tr>
+                            <td><a href="{% url 'history_detail' a.pk %}">{{ a.title|truncatechars:30 }}</a></td>
+                            <td><span class="badge-custom badge-primary">{{ a.get_analysis_type_display }}</span></td>
+                            <td>{{ a.created_at|date:"d M H:i" }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding: 30px;">
+                    <div class="empty-state-icon"><i class="fas fa-chart-bar"></i></div>
+                    <p class="empty-state-text">Aucune analyse effectuée pour le moment</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

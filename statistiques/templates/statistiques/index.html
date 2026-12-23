@@ -1,36 +1,117 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Statistiques</title>
-</head>
-<body>
-    <h1>Calculs statistiques</h1>
+{% extends "base.html" %}
+{% load static %}
 
-    <form method="post">
-        {% csrf_token %}
-        <label>Entre tes données (séparées par des espaces ou virgules) :</label><br>
-        <input type="text" name="donnees" value="{{ saisie }}" size="50" placeholder="ex: 12 15 15 18 20">
-        <button type="submit">Calculer</button>
-    </form>
+{% block title %}Statistiques descriptives{% endblock %}
+{% block page_title %}Statistiques descriptives{% endblock %}
+{% block page_subtitle %}Calculez des mesures statistiques sur vos données{% endblock %}
 
-    {% if erreur %}
-        <p style="color:red;">{{ erreur }}</p>
-    {% endif %}
+{% block content %}
+<div class="tab-container">
+    <div class="tab-nav-custom">
+        <button class="tab-item active" data-tab="tab-manual">Saisie manuelle</button>
+        <button class="tab-item" data-tab="tab-files">Depuis un fichier importé</button>
+    </div>
 
-    {% if resultats %}
-        <h2>Résultats</h2>
-        <ul>
-            <li>Moyenne : {{ resultats.moyenne|floatformat:2 }}</li>
-            <li>Médiane : {{ resultats.mediane|floatformat:2 }}</li>
-            <li>Mode : {% if resultats.mode %}{{ resultats.mode|join:", " }}{% else %}aucun{% endif %}</li>
-            <li>Variance : {{ resultats.variance|floatformat:2 }}</li>
-            <li>Écart-type : {{ resultats.ecart_type|floatformat:2 }}</li>
-            <li>Étendue : {{ resultats.etendue|floatformat:2 }}</li>
-        </ul>
-    {% endif %}
+    <!-- Tab 1: Manual Input -->
+    <div class="tab-pane-custom active" id="tab-manual">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-keyboard"></i> Saisir les données à la main</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="form-section">
+                        <label class="form-label-custom">Entrez vos données (nombres séparés par des espaces ou des virgules) :</label>
+                        <textarea name="donnees" class="form-control" rows="3" placeholder="e.g., 12 15 15 18 20 22 25 28 30">{{ saisie }}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-custom"><i class="fas fa-calculator"></i> Calculer les statistiques</button>
+                </form>
+            </div>
+        </div>
 
-    <hr>
-    <a href="{% url 'importer' %}"><button type="button">Importer un fichier Excel</button></a>
-</body>
-</html>
+        {% if resultats %}
+        <div class="content-card fade-in">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-poll"></i> Résultats</h3>
+            </div>
+            <div class="card-body">
+                <div class="results-grid">
+                    <div class="result-item"><div class="result-label">Effectif</div><div class="result-value">{{ resultats.count }}</div></div>
+                    <div class="result-item"><div class="result-label">Somme</div><div class="result-value">{{ resultats.sum }}</div></div>
+                    <div class="result-item"><div class="result-label">Moyenne</div><div class="result-value">{{ resultats.mean }}</div></div>
+                    <div class="result-item"><div class="result-label">Médiane</div><div class="result-value">{{ resultats.median }}</div></div>
+                    <div class="result-item"><div class="result-label">Mode</div><div class="result-value">{% if resultats.mode %}{{ resultats.mode|join:", " }}{% else %}Aucun{% endif %}</div></div>
+                    <div class="result-item"><div class="result-label">Variance</div><div class="result-value">{{ resultats.variance }}</div></div>
+                    <div class="result-item"><div class="result-label">Écart type</div><div class="result-value">{{ resultats.std_dev }}</div></div>
+                    <div class="result-item"><div class="result-label">Étendue</div><div class="result-value">{{ resultats.range }}</div></div>
+                    <div class="result-item"><div class="result-label">Min</div><div class="result-value">{{ resultats.min }}</div></div>
+                    <div class="result-item"><div class="result-label">Max</div><div class="result-value">{{ resultats.max }}</div></div>
+                    <div class="result-item"><div class="result-label">Q1 (25 %)</div><div class="result-value">{{ resultats.q1 }}</div></div>
+                    <div class="result-item"><div class="result-label">Q2 (médiane)</div><div class="result-value">{{ resultats.q2 }}</div></div>
+                    <div class="result-item"><div class="result-label">Q3 (75 %)</div><div class="result-value">{{ resultats.q3 }}</div></div>
+                    <div class="result-item"><div class="result-label">P10</div><div class="result-value">{{ resultats.p10 }}</div></div>
+                    <div class="result-item"><div class="result-label">P90</div><div class="result-value">{{ resultats.p90 }}</div></div>
+                    <div class="result-item"><div class="result-label">CV (%)</div><div class="result-value">{% if resultats.cv != None %}{{ resultats.cv }}%{% else %}N/A{% endif %}</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-chart-bar"></i> Histogramme</h3></div>
+                    <div class="card-body"><div class="chart-container" id="histChart"></div></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="content-card">
+                    <div class="card-header-custom"><h3><i class="fas fa-chart-area"></i> Boîte à moustaches</h3></div>
+                    <div class="card-body"><div class="chart-container" id="boxChart"></div></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tab 2: From File -->
+    <div class="tab-pane-custom" id="tab-files">
+        <div class="content-card">
+            <div class="card-header-custom">
+                <h3><i class="fas fa-file-alt"></i> Choisir un fichier</h3>
+                <a href="{% url 'file_upload' %}" class="btn-primary-custom btn-sm"><i class="fas fa-plus"></i> Importer un fichier</a>
+            </div>
+            <div class="card-body">
+                {% if files %}
+                <div class="file-select-grid">
+                    {% for f in files %}
+                    <a href="{% url 'descriptive_file' f.pk %}" class="file-select-card">
+                        <div class="file-icon"><i class="fas fa-file-excel"></i></div>
+                        <h4>{{ f.name }}</h4>
+                        <div class="file-meta">{{ f.rows }} lignes × {{ f.columns }} colonnes — {{ f.file_size_display }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding: 40px;">
+                    <div class="empty-state-icon"><i class="fas fa-folder-open"></i></div>
+                    <div class="empty-state-title">Aucun fichier importé</div>
+                    <div class="empty-state-text">Importez un fichier pour calculer les statistiques descriptives de vos données.</div>
+                    <a href="{% url 'file_upload' %}" class="btn-primary-custom"><i class="fas fa-upload"></i> Importer un fichier</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if chart_data %}
+<script>
+    renderPlotly('histChart', {{ chart_data|safe }}, {{ chart_layout|safe }});
+    renderPlotly('boxChart', {{ box_data|safe }}, {{ box_layout|safe }});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,16 +1,19 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><title>Importer un fichier</title></head>
-<body>
-    <h1>Importer un fichier Excel</h1>
+{% extends "base.html" %}
+{% load static %}
 
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <input type="file" name="fichier" accept=".xlsx" required>
-        <button type="submit">Importer</button>
-    </form>
+{% block title %}Importer un fichier{% endblock %}
+{% block page_title %}Importer un fichier{% endblock %}
+{% block page_subtitle %}Redirection vers la gestion des fichiers...{% endblock %}
 
-    {% if erreur %}<p style="color:red;">{{ erreur }}</p>{% endif %}
-    <p><a href="{% url 'statistiques' %}">← Retour</a></p>
-</body>
-</html>
+{% block content %}
+<div class="content-card">
+    <div class="card-body">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="fas fa-arrow-right"></i></div>
+            <div class="empty-state-title">Redirection...</div>
+            <div class="empty-state-text">Cette page a été déplacée vers la gestion des fichiers.</div>
+            <a href="{% url 'file_upload' %}" class="btn-primary-custom"><i class="fas fa-upload"></i> Aller à la gestion des fichiers</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

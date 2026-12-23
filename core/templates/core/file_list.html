@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Fichiers{% endblock %}
+{% block page_title %}Gestion des fichiers{% endblock %}
+{% block page_subtitle %}Tous les fichiers de données importés{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-folder-open"></i> Fichiers importés ({{ files|length }})</h3>
+        <a href="{% url 'file_upload' %}" class="btn-primary-custom btn-sm"><i class="fas fa-plus"></i> Importer un fichier</a>
+    </div>
+    <div class="card-body">
+        {% if files %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Nom</th><th>Lignes</th><th>Colonnes</th><th>Taille</th><th>Importé le</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                {% for f in files %}
+                <tr>
+                    <td><i class="fas fa-file-excel" style="color: var(--success); margin-right: 8px;"></i>{{ f.name }}</td>
+                    <td>{{ f.rows|default:"—" }}</td>
+                    <td>{{ f.columns|default:"—" }}</td>
+                    <td>{{ f.file_size_display }}</td>
+                    <td>{{ f.uploaded_at|date:"d M Y H:i" }}</td>
+                    <td>
+                        <div class="btn-group-custom">
+                            <a href="{% url 'file_detail' f.pk %}" class="btn-outline-custom btn-sm"><i class="fas fa-eye"></i> Voir</a>
+                            <button onclick="confirmDelete('{% url 'file_delete' f.pk %}', '{{ f.name|escapejs }}')" class="btn-danger-custom btn-sm"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="fas fa-folder-open"></i></div>
+            <div class="empty-state-title">Aucun fichier importé</div>
+            <div class="empty-state-text">Importez votre premier fichier de données pour commencer l'analyse.</div>
+            <a href="{% url 'file_upload' %}" class="btn-primary-custom"><i class="fas fa-upload"></i> Importer un fichier</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

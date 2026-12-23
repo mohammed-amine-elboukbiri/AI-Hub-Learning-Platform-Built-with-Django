@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Labo SciPy — {{ uploaded.name }}{% endblock %}
+{% block page_title %}Labo SciPy{% endblock %}
+{% block page_subtitle %}Tests statistiques — {{ uploaded.name }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom"><h3><i class="fas fa-flask"></i> Choisir un test statistique</h3></div>
+    <div class="card-body">
+        <div class="tab-container">
+            <div class="tab-nav-custom">
+                <button class="tab-item {% if not test_type or test_type == 'shapiro' %}active{% endif %}" data-tab="tab-shapiro">Shapiro-Wilk</button>
+                <button class="tab-item {% if test_type == 'ttest' %}active{% endif %}" data-tab="tab-ttest">Test t</button>
+                <button class="tab-item {% if test_type == 'anova' %}active{% endif %}" data-tab="tab-anova">ANOVA</button>
+                <button class="tab-item {% if test_type == 'pearson' %}active{% endif %}" data-tab="tab-pearson">Pearson</button>
+                <button class="tab-item {% if test_type == 'spearman' %}active{% endif %}" data-tab="tab-spearman">Spearman</button>
+                <button class="tab-item {% if test_type == 'chi2' %}active{% endif %}" data-tab="tab-chi2">Khi-deux</button>
+            </div>
+
+            <!-- Shapiro-Wilk -->
+            <div class="tab-pane-custom {% if not test_type or test_type == 'shapiro' %}active{% endif %}" id="tab-shapiro">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="shapiro">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label class="form-label-custom">Colonne à tester :</label>
+                            <select name="shapiro_col" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-4"><button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer le test</button></div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Test de normalité de Shapiro-Wilk</div>
+                    Teste si les données suivent une loi normale (gaussienne). Adapté aux échantillons de taille &lt; 5000. Si p &lt; 0.05, les données s'écartent significativement de la loi normale.
+                </div>
+            </div>
+
+            <!-- t-Test -->
+            <div class="tab-pane-custom {% if test_type == 'ttest' %}active{% endif %}" id="tab-ttest">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="ttest">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Échantillon 1 :</label>
+                            <select name="ttest_col1" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Échantillon 2 :</label>
+                            <select name="ttest_col2" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-2"><button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer</button></div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Test t de Student (échantillons indépendants)</div>
+                    Compare les moyennes de deux groupes indépendants pour savoir si elles sont statistiquement différentes. Suppose des lois à peu près normales et des variances proches.
+                </div>
+            </div>
+
+            <!-- ANOVA -->
+            <div class="tab-pane-custom {% if test_type == 'anova' %}active{% endif %}" id="tab-anova">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="anova">
+                    <label class="form-label-custom">Choisir les groupes (2 colonnes ou plus) :</label>
+                    <div class="column-checkbox-grid">
+                        {% for c in numeric_cols %}
+                        <label class="column-checkbox-item"><input type="checkbox" name="anova_cols" value="{{ c }}"><span>{{ c }}</span></label>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn-primary-custom mt-3"><i class="fas fa-play"></i> Lancer l'ANOVA</button>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> ANOVA à un facteur</div>
+                    Teste si les moyennes de trois groupes indépendants ou plus sont significativement différentes. Suppose des lois normales et des variances égales entre les groupes.
+                </div>
+            </div>
+
+            <!-- Pearson -->
+            <div class="tab-pane-custom {% if test_type == 'pearson' %}active{% endif %}" id="tab-pearson">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="pearson">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable X :</label>
+                            <select name="pearson_col1" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable Y :</label>
+                            <select name="pearson_col2" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-2"><button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer</button></div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Corrélation de Pearson</div>
+                    Mesure la relation linéaire entre deux variables continues. Va de −1 (parfaitement négative) à +1 (parfaitement positive). Suppose que les deux variables suivent une loi normale.
+                </div>
+            </div>
+
+            <!-- Spearman -->
+            <div class="tab-pane-custom {% if test_type == 'spearman' %}active{% endif %}" id="tab-spearman">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="spearman">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable X :</label>
+                            <select name="spearman_col1" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable Y :</label>
+                            <select name="spearman_col2" class="form-select">{% for c in numeric_cols %}<option value="{{ c }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-2"><button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer</button></div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Corrélation des rangs de Spearman</div>
+                    Mesure la relation monotone entre deux variables à partir des rangs. Ne suppose pas la normalité. À utiliser quand la relation peut être non linéaire mais reste monotone.
+                </div>
+            </div>
+
+            <!-- Chi-Squared -->
+            <div class="tab-pane-custom {% if test_type == 'chi2' %}active{% endif %}" id="tab-chi2">
+                <form method="post">
+                    {% csrf_token %}<input type="hidden" name="test_type" value="chi2">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable 1 (qualitative) :</label>
+                            <select name="chi2_col1" class="form-select">{% for c in all_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Variable 2 (qualitative) :</label>
+                            <select name="chi2_col2" class="form-select">{% for c in all_cols %}<option value="{{ c }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+                        </div>
+                        <div class="col-md-2"><button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer</button></div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Test d'indépendance du khi-deux</div>
+                    Teste si deux variables qualitatives sont indépendantes, à partir d'un tableau de contingence. Chaque effectif attendu doit être d'au moins 5 pour un résultat fiable.
+                </div>
+                <div class="warning-box">
+                    <div class="warning-title"><i class="fas fa-exclamation-triangle"></i> Conditions</div>
+                    Les deux variables doivent être qualitatives ou discrètes. Les effectifs attendus doivent être ≥ 5. Le test peut être peu fiable avec de très petits échantillons.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+{% if results %}
+<div class="content-card fade-in">
+    <div class="card-header-custom"><h3><i class="fas fa-poll"></i> {{ results.test }}</h3></div>
+    <div class="card-body">
+        <!-- Hypotheses -->
+        <div class="formula-display" style="text-align: left; font-family: inherit;">
+            <strong>H₀:</strong> {{ results.h0 }}<br>
+            <strong>H₁:</strong> {{ results.h1 }}
+        </div>
+
+        <!-- Results Grid -->
+        <div class="results-grid" style="margin-top: 16px;">
+            {% if results.statistic %}<div class="result-item"><div class="result-label">Statistique du test</div><div class="result-value">{{ results.statistic }}</div></div>{% endif %}
+            {% if results.chi2 %}<div class="result-item"><div class="result-label">Statistique χ²</div><div class="result-value">{{ results.chi2 }}</div></div>{% endif %}
+            {% if results.r_value %}<div class="result-item"><div class="result-label">r (Pearson)</div><div class="result-value">{{ results.r_value }}</div></div>{% endif %}
+            {% if results.rho %}<div class="result-item"><div class="result-label">ρ (Spearman)</div><div class="result-value">{{ results.rho }}</div></div>{% endif %}
+            <div class="result-item"><div class="result-label">p-valeur</div><div class="result-value">{{ results.p_value }}</div></div>
+            <div class="result-item"><div class="result-label">α (seuil)</div><div class="result-value">{{ results.alpha }}</div></div>
+            {% if results.dof %}<div class="result-item"><div class="result-label">Degrés de liberté</div><div class="result-value">{{ results.dof }}</div></div>{% endif %}
+            {% if results.n %}<div class="result-item"><div class="result-label">Taille de l'échantillon</div><div class="result-value">{{ results.n }}</div></div>{% endif %}
+        </div>
+
+        <!-- Interpretation -->
+        <div class="{% if results.reject_h0 %}warning-box{% else %}interpretation-box{% endif %}" style="margin-top: 16px;">
+            <div class="{% if results.reject_h0 %}warning-title{% else %}interp-title{% endif %}">
+                <i class="fas fa-{% if results.reject_h0 %}exclamation-triangle{% else %}check-circle{% endif %}"></i>
+                {% if results.reject_h0 %}Rejeter H₀{% else %}Ne pas rejeter H₀{% endif %}
+            </div>
+            {{ results.interpretation }}
+        </div>
+
+        {% if expected_html %}
+        <h4 style="font-size: 14px; font-weight: 600; margin: 20px 0 12px;">Effectifs attendus (si H₀ est vraie)</h4>
+        <div class="table-responsive">{{ expected_html|safe }}</div>
+        {% if not results.expected_ok %}
+        <div class="warning-box">
+            <div class="warning-title"><i class="fas fa-exclamation-triangle"></i> Validité</div>
+            Le plus petit effectif attendu est {{ results.min_expected }}, inférieur à 5 : le résultat n'est pas fiable.
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts -->
+{% if charts %}
+{% for chart in charts %}
+<div class="content-card fade-in">
+    <div class="card-body"><div class="chart-container" id="{{ chart.id }}"></div></div>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="mt-3"><a href="{% url 'scipy_select' %}" class="btn-secondary-custom"><i class="fas fa-arrow-left"></i> Retour</a></div>
+{% endblock %}
+
+{% block extra_js %}
+{% if charts %}
+<script>
+{% for chart in charts %}
+    renderPlotly('{{ chart.id }}', {{ chart.data|safe }}, {{ chart.layout|safe }});
+{% endfor %}
+</script>
+{% endif %}
+{% endblock %}
+

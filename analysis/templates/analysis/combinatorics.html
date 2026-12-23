@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Combinatoire{% endblock %}
+{% block page_title %}Combinatoire{% endblock %}
+{% block page_subtitle %}Factorielles, arrangements, combinaisons et plus{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Input Form -->
+    <div class="col-lg-4">
+        <div class="content-card">
+            <div class="card-header-custom"><h3><i class="fas fa-layer-group"></i> Paramètres</h3></div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="form-section">
+                        <label class="form-label-custom">n (nombre total d'éléments) :</label>
+                        <input type="number" name="n" min="0" max="170" value="{{ n_val|default:'5' }}" class="form-control" required>
+                    </div>
+                    <div class="form-section">
+                        <label class="form-label-custom">k (éléments à choisir) :</label>
+                        <input type="number" name="k" min="0" max="170" value="{{ k_val|default:'3' }}" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn-primary-custom" style="width: 100%; justify-content: center;">
+                        <i class="fas fa-calculator"></i> Tout calculer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="col-lg-8">
+        {% if results %}
+        <!-- Factorial -->
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-exclamation"></i> Factorielle — n!</h3></div>
+            <div class="card-body">
+                <div class="formula-display">n! = {{ results.n }}! = {{ results.factorial_n }}</div>
+                {% if results.factorial_steps %}
+                <div class="step-display"><span class="step-number">1</span> {{ results.n }}! = {{ results.factorial_steps }}</div>
+                {% endif %}
+                <div class="result-item" style="margin-top: 12px; text-align: center;">
+                    <div class="result-label">Résultat</div>
+                    <div class="result-value">{{ results.factorial_n }}</div>
+                </div>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-graduation-cap"></i> Explication</div>
+                    La factorielle n! est le nombre de façons d'ordonner n éléments distincts. C'est le produit de tous les entiers de 1 à n.
+                </div>
+            </div>
+        </div>
+
+        <!-- Arrangements -->
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-sort-amount-down"></i> Arrangements — A(n, k)</h3></div>
+            <div class="card-body">
+                <div class="formula-display">A(n, k) = n! / (n−k)! = {{ results.n }}! / {{ results.n|add:"-"|add:results.k }}! = {{ results.arrangements }}</div>
+                {% if results.arrangement_steps %}
+                <div class="step-display"><span class="step-number">1</span> A({{ results.n }}, {{ results.k }}) = {{ results.arrangement_steps }}</div>
+                {% endif %}
+                <div class="result-item" style="margin-top: 12px; text-align: center;">
+                    <div class="result-label">Résultat</div>
+                    <div class="result-value">{{ results.arrangements }}</div>
+                </div>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-graduation-cap"></i> Explication</div>
+                    Un arrangement de k éléments parmi n compte le nombre de choix <strong>ordonnés</strong> de k éléments dans un ensemble de n éléments distincts. <strong>L'ordre compte</strong>.
+                </div>
+            </div>
+        </div>
+
+        <!-- Combinations -->
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-object-group"></i> Combinaisons — C(n, k)</h3></div>
+            <div class="card-body">
+                <div class="formula-display">C(n, k) = n! / (k! × (n−k)!) = {{ results.combinations }}</div>
+                <div class="result-item" style="margin-top: 12px; text-align: center;">
+                    <div class="result-label">Résultat</div>
+                    <div class="result-value">{{ results.combinations }}</div>
+                </div>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-graduation-cap"></i> Explication</div>
+                    Une combinaison compte le nombre de choix <strong>non ordonnés</strong> de k éléments parmi n éléments distincts. <strong>L'ordre ne compte PAS</strong>. On l'appelle aussi « k parmi n » ou coefficient binomial.
+                </div>
+            </div>
+        </div>
+
+        <!-- Combinations with repetition -->
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-clone"></i> Combinaisons avec répétition — C'(n, k)</h3></div>
+            <div class="card-body">
+                <div class="formula-display">C'(n, k) = C(n+k−1, k) = (n+k−1)! / (k! × (n−1)!) = {{ results.combinations_rep }}</div>
+                <div class="result-item" style="margin-top: 12px; text-align: center;">
+                    <div class="result-label">Résultat</div>
+                    <div class="result-value">{{ results.combinations_rep }}</div>
+                </div>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-graduation-cap"></i> Explication</div>
+                    Les combinaisons avec répétition permettent de choisir plusieurs fois le même élément. Elles comptent les multiensembles de taille k formés à partir de n types d'éléments.
+                </div>
+            </div>
+        </div>
+
+        <!-- Arrangements with repetition -->
+        <div class="content-card fade-in">
+            <div class="card-header-custom"><h3><i class="fas fa-redo"></i> Arrangements avec répétition — n^k</h3></div>
+            <div class="card-body">
+                <div class="formula-display">n^k = {{ results.n }}^{{ results.k }} = {{ results.arrangements_rep }}</div>
+                <div class="result-item" style="margin-top: 12px; text-align: center;">
+                    <div class="result-label">Résultat</div>
+                    <div class="result-value">{{ results.arrangements_rep }}</div>
+                </div>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-graduation-cap"></i> Explication</div>
+                    Les arrangements avec répétition comptent les suites ordonnées de longueur k dont chaque élément est l'un des n types. La répétition est permise et l'ordre compte.
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="content-card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i class="fas fa-calculator"></i></div>
+                    <div class="empty-state-title">Entrez des valeurs à calculer</div>
+                    <div class="empty-state-text">Entrez n et k à gauche, puis cliquez sur « Tout calculer » pour voir tous les résultats avec les formules et les explications.</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

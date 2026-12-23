@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static core_filters %}
+
+{% block title %}Analyse de tendances — {{ uploaded.name }}{% endblock %}
+{% block page_title %}Analyse de tendances{% endblock %}
+{% block page_subtitle %}{{ uploaded.name }}{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-chart-line"></i> Choisir le type d'analyse</h3>
+    </div>
+    <div class="card-body">
+        <div class="tab-container">
+            <div class="tab-nav-custom">
+                <button class="tab-item {% if not analysis_type or analysis_type == 'moving_average' %}active{% endif %}" data-tab="tab-ma">Moyenne mobile</button>
+                <button class="tab-item {% if analysis_type == 'correlation' %}active{% endif %}" data-tab="tab-corr">Corrélation</button>
+                <button class="tab-item {% if analysis_type == 'regression' %}active{% endif %}" data-tab="tab-reg">Régression</button>
+                <button class="tab-item {% if analysis_type == 'outliers' %}active{% endif %}" data-tab="tab-out">Valeurs aberrantes</button>
+            </div>
+
+            <!-- Moving Average -->
+            <div class="tab-pane-custom {% if not analysis_type or analysis_type == 'moving_average' %}active{% endif %}" id="tab-ma">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="analysis_type" value="moving_average">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Colonne :</label>
+                            <select name="ma_column" class="form-select">
+                                {% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label-custom">Taille de la fenêtre :</label>
+                            <input type="number" name="window" class="form-control" value="5" min="2" max="100">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Analyser</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Moyenne mobile</div>
+                    La moyenne mobile lisse les données en calculant la moyenne sur une fenêtre glissante. Elle fait ressortir la tendance en réduisant le bruit et les variations à court terme.
+                </div>
+            </div>
+
+            <!-- Correlation -->
+            <div class="tab-pane-custom {% if analysis_type == 'correlation' %}active{% endif %}" id="tab-corr">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="analysis_type" value="correlation">
+                    <p style="color: var(--text-secondary); font-size: 14px;">Calcule la matrice de corrélation de Pearson de toutes les colonnes numériques.</p>
+                    <button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Calculer la matrice de corrélation</button>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Matrice de corrélation</div>
+                    La matrice de corrélation donne le coefficient de corrélation de Pearson de chaque paire de variables. Les valeurs vont de −1 (parfaitement négative) à +1 (parfaitement positive). Une valeur proche de 0 indique l'absence de relation linéaire.
+                </div>
+            </div>
+
+            <!-- Regression -->
+            <div class="tab-pane-custom {% if analysis_type == 'regression' %}active{% endif %}" id="tab-reg">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="analysis_type" value="regression">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label-custom">X (indépendante) :</label>
+                            <select name="x_column" class="form-select">
+                                {% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label-custom">Y (dépendante) :</label>
+                            <select name="y_column" class="form-select">
+                                {% for c in numeric_cols %}<option value="{{ c }}" {% if forloop.counter == 2 %}selected{% endif %}>{{ c }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Lancer</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Régression linéaire</div>
+                    La régression linéaire modélise la relation entre une variable dépendante (Y) et une variable indépendante (X) par une droite y = mx + b. Le R² indique à quel point le modèle explique la variance des données.
+                </div>
+            </div>
+
+            <!-- Outliers -->
+            <div class="tab-pane-custom {% if analysis_type == 'outliers' %}active{% endif %}" id="tab-out">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="analysis_type" value="outliers">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label-custom">Colonne :</label>
+                            <select name="outlier_column" class="form-select">
+                                {% for c in numeric_cols %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn-primary-custom"><i class="fas fa-play"></i> Détecter</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="explanation-box">
+                    <div class="explanation-title"><i class="fas fa-info-circle"></i> Détection des valeurs aberrantes (méthode IQR)</div>
+                    Les valeurs aberrantes sont inférieures à Q1 − 1.5×IQR ou supérieures à Q3 + 1.5×IQR, où IQR = Q3 − Q1 est l'écart interquartile. Ce sont des anomalies possibles, à examiner.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+{% if results %}
+<div class="content-card fade-in">
+    <div class="card-header-custom"><h3><i class="fas fa-poll"></i> Résultats</h3></div>
+    <div class="card-body">
+        <div class="results-grid">
+            {% for key, val in results.items %}
+            {% if key != 'outlier_values' and key != 'correlation_matrix' %}
+            <div class="result-item">
+                <div class="result-label">{{ key|libelle }}</div>
+                <div class="result-value" style="font-size: 16px;">{{ val }}</div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% if results.outlier_values %}
+        <div class="mt-3">
+            <strong>Valeurs aberrantes (20 au maximum) :</strong>
+            <span style="color: var(--danger);">{{ results.outlier_values|join:", " }}</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if charts %}
+{% for chart in charts %}
+<div class="content-card fade-in">
+    <div class="card-body"><div class="chart-container" id="{{ chart.id }}"></div></div>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="mt-3"><a href="{% url 'trend_select' %}" class="btn-secondary-custom"><i class="fas fa-arrow-left"></i> Retour</a></div>
+{% endblock %}
+
+{% block extra_js %}
+{% if charts %}
+<script>
+{% for chart in charts %}
+    renderPlotly('{{ chart.id }}', {{ chart.data|safe }}, {{ chart.layout|safe }});
+{% endfor %}
+</script>
+{% endif %}
+{% endblock %}
+

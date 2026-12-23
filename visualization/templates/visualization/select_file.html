@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Visualisation{% endblock %}
+{% block page_title %}Visualisation des données{% endblock %}
+{% block page_subtitle %}Choisissez un fichier pour créer des graphiques{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header-custom">
+        <h3><i class="fas fa-chart-pie"></i> Choisir un fichier</h3>
+        <a href="{% url 'file_upload' %}" class="btn-primary-custom btn-sm"><i class="fas fa-plus"></i> Importer un fichier</a>
+    </div>
+    <div class="card-body">
+        {% if files %}
+        <div class="file-select-grid">
+            {% for f in files %}
+            <a href="{% url 'visualization_lab' f.pk %}" class="file-select-card">
+                <div class="file-icon"><i class="fas fa-file-excel"></i></div>
+                <h4>{{ f.name }}</h4>
+                <div class="file-meta">
+                    <span><i class="fas fa-table"></i> {{ f.rows }} lignes × {{ f.columns }} colonnes</span><br>
+                    <span><i class="fas fa-weight-hanging"></i> {{ f.file_size_display }}</span> ·
+                    <span><i class="fas fa-clock"></i> {{ f.uploaded_at|date:"d M" }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="fas fa-folder-open"></i></div>
+            <div class="empty-state-title">Aucun fichier importé</div>
+            <div class="empty-state-text">Importez d'abord un fichier de données pour créer des graphiques.</div>
+            <a href="{% url 'file_upload' %}" class="btn-primary-custom"><i class="fas fa-upload"></i> Importer un fichier</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
